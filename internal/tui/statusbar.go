@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"time"
+
+	"github.com/willgorman/teash/internal/tmux"
 )
 
 func (m Model) renderStatusBar() string {
@@ -29,6 +31,11 @@ func (m Model) renderStatusBar() string {
 
 	count := fmt.Sprintf(" | %d servers", len(m.servers))
 
+	selStr := ""
+	if n := len(m.selectedHosts); n > 0 {
+		selStr = fmt.Sprintf(" | selected: %d/%d", n, tmux.MaxPanes)
+	}
+
 	modeStr := ""
 	switch m.mode {
 	case ModeSearch:
@@ -39,9 +46,13 @@ func (m Model) renderStatusBar() string {
 		modeStr = " | MODE: column filter"
 	}
 
-	help := styleHelp.Render(" | j/k:nav enter:ssh r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit")
+	helpText := " | j/k:nav enter:ssh r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit"
+	if m.tmuxAvailable {
+		helpText = " | j/k:nav enter:ssh space:select(tmux) r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit"
+	}
+	help := styleHelp.Render(helpText)
 
-	return styleStatusBar.Render(clusterStr + count + cacheAge + status + modeStr + errStr + help)
+	return styleStatusBar.Render(clusterStr + count + selStr + cacheAge + status + modeStr + errStr + help)
 }
 
 func formatDuration(d time.Duration) string {

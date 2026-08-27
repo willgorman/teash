@@ -23,4 +23,15 @@ var (
 
 	stylePrompt = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("205"))
+
+	// styleHighlightRow matches bubble-table's default cursor-row background
+	// so replacing its built-in highlighting via WithRowStyleFunc doesn't
+	// change how the cursor row looks.
+	styleHighlightRow = lipgloss.NewStyle().
+				Background(lipgloss.Color("#334"))
+
+	// styleSelectedRow marks a row checked off for multi-host tmux connect.
+	styleSelectedRow = lipgloss.NewStyle().
+				Background(lipgloss.Color("23")).
+				Foreground(lipgloss.Color("255"))
 )

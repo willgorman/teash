@@ -3,12 +3,16 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
+	"reflect"
 	"testing"
 
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/teleport"
+	"github.com/willgorman/teash/internal/tmux"
 )
 
 func newTestService(t *testing.T) (*Service, *teleport.MockClient) {
@@ -312,5 +316,61 @@ func TestService_SetCluster(t *testing.T) {
 	svc.SetCluster("override-cluster")
 	if svc.ActiveCluster() != "override-cluster" {
 		t.Errorf("expected 'override-cluster', got %q", svc.ActiveCluster())
+	}
+}
+
+func TestService_TmuxAvailable(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	svc.SetTmuxClient(&tmux.MockClient{AvailableFunc: func() bool { return true }})
+	if !svc.TmuxAvailable() {
+		t.Error("expected TmuxAvailable to be true")
+	}
+
+	svc.SetTmuxClient(&tmux.MockClient{AvailableFunc: func() bool { return false }})
+	if svc.TmuxAvailable() {
+		t.Error("expected TmuxAvailable to be false")
+	}
+}
+
+func TestService_OpenTmuxSSHSessions(t *testing.T) {
+	svc, mock := newTestService(t)
+
+	mock.SSHCmdFunc = func(host, login string) *exec.Cmd {
+		return exec.Command("tsh", "ssh", login+"@"+host)
+	}
+
+	var gotCmds [][]string
+	svc.SetTmuxClient(&tmux.MockClient{
+		OpenSSHPanesFunc: func(cmds [][]string) error {
+			gotCmds = cmds
+			return nil
+		},
+	})
+
+	if err := svc.OpenTmuxSSHSessions([]string{"host1", "host2"}, "alice"); err != nil {
+		t.Fatalf("OpenTmuxSSHSessions: %v", err)
+	}
+
+	want := [][]string{
+		{"tsh", "ssh", "alice@host1"},
+		{"tsh", "ssh", "alice@host2"},
+	}
+	if !reflect.DeepEqual(gotCmds, want) {
+		t.Errorf("commands = %#v, want %#v", gotCmds, want)
+	}
+}
+
+func TestService_OpenTmuxSSHSessions_PropagatesError(t *testing.T) {
+	svc, _ := newTestService(t)
+
+	svc.SetTmuxClient(&tmux.MockClient{
+		OpenSSHPanesFunc: func(cmds [][]string) error {
+			return errors.New("boom")
+		},
+	})
+
+	if err := svc.OpenTmuxSSHSessions([]string{"host1"}, ""); err == nil {
+		t.Fatal("expected error")
 	}
 }

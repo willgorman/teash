@@ -46,6 +46,7 @@ Each column in the table should be sortable and filterable.
 - `a` to add a user defined label to the selected server
 - `/` to start a search query to filter the list of servers.  The search should match against all columns (hostname, ip, os, and labels).
 - `c` to choose a column to filter by, then enter a value to filter the list of servers by that column.  For example, the user could press `c`, then select the "OS" column, then enter "linux" to only show servers with "linux" in the OS column.
+- `space` to check/uncheck the highlighted server for a multi-host connect (up to 4 hosts). Only available when tmux is installed and teash is running inside an active tmux session (i.e. the `TMUX` environment variable is set). Pressing `enter` with more than one host checked opens a new tmux window with one pane per host, each running `tsh ssh`, instead of connecting to the single highlighted server. Input broadcast (`synchronize-panes`) is turned on for that window so a command typed once runs on every pane/host at once.
 
 ### User Defined Labels
 

@@ -57,7 +57,11 @@ func buildRows(servers []app.ServerView, labelKeys []string) []table.Row {
 	return rows
 }
 
-func buildTable(servers []app.ServerView, labelKeys []string, width, height int) table.Model {
+// buildTable constructs the table model. selectedHosts supplies which
+// hostnames are currently checked off for multi-host tmux connect; those
+// rows are rendered with a distinct background instead of a checkbox column
+// so the table doesn't lose horizontal space to a selection indicator.
+func buildTable(servers []app.ServerView, labelKeys []string, width, height int, selectedHosts map[string]bool) table.Model {
 	cols := buildColumns(labelKeys, width)
 	rows := buildRows(servers, labelKeys)
 
@@ -76,7 +80,22 @@ func buildTable(servers []app.ServerView, labelKeys []string, width, height int)
 		WithPageSize(tableHeight).
 		Focused(true).
 		SortByAsc(colHostname).
-		WithBaseStyle(lipgloss.NewStyle().Align(lipgloss.Left))
+		WithBaseStyle(lipgloss.NewStyle().Align(lipgloss.Left)).
+		WithRowStyleFunc(func(in table.RowStyleFuncInput) lipgloss.Style {
+			hostname, _ := in.Row.Data[colHostname].(string)
+			selected := selectedHosts[hostname]
+
+			switch {
+			case in.IsHighlighted && selected:
+				return styleHighlightRow.Bold(true)
+			case in.IsHighlighted:
+				return styleHighlightRow
+			case selected:
+				return styleSelectedRow
+			default:
+				return lipgloss.NewStyle()
+			}
+		})
 
 	if width > 0 {
 		t = t.WithMaxTotalWidth(width).

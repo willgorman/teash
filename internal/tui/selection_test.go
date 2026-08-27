@@ -1,0 +1,153 @@
+package tui
+
+import (
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/willgorman/teash/internal/app"
+	"github.com/willgorman/teash/internal/cache"
+	"github.com/willgorman/teash/internal/labels"
+	"github.com/willgorman/teash/internal/teleport"
+	"github.com/willgorman/teash/internal/tmux"
+)
+
+func newSelectionTestModel(t *testing.T, tmuxAvailable bool) (Model, *tmux.MockClient) {
+	t.Helper()
+
+	cacheStore := &cache.FileStore{BaseDir: t.TempDir()}
+	labelStore := &labels.FileStore{BaseDir: t.TempDir()}
+	svc := app.NewService(&teleport.MockClient{}, cacheStore, labelStore)
+
+	mockTmux := &tmux.MockClient{
+		AvailableFunc: func() bool { return tmuxAvailable },
+	}
+	svc.SetTmuxClient(mockTmux)
+
+	m := New(svc)
+	m.servers = []app.ServerView{
+		testServerView("host1", "10.0.0.1", "linux", nil),
+		testServerView("host2", "10.0.0.2", "linux", nil),
+		testServerView("host3", "10.0.0.3", "linux", nil),
+		testServerView("host4", "10.0.0.4", "linux", nil),
+		testServerView("host5", "10.0.0.5", "linux", nil),
+	}
+	m.ready = true
+	m.width = 120
+	m.height = 40
+	m.table = m.rebuildTable()
+
+	return m, mockTmux
+}
+
+func pressSpace(t *testing.T, m Model) Model {
+	t.Helper()
+	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(" ")})
+	return got.(Model)
+}
+
+func moveDown(t *testing.T, m Model) Model {
+	t.Helper()
+	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("j")})
+	return got.(Model)
+}
+
+func TestToggleSelection_DisabledWithoutTmux(t *testing.T) {
+	m, _ := newSelectionTestModel(t, false)
+
+	m = pressSpace(t, m)
+
+	if len(m.selectedHosts) != 0 {
+		t.Errorf("expected no selection without tmux, got %v", m.selectedHosts)
+	}
+	if m.status == "" {
+		t.Error("expected a status message explaining why selection is unavailable")
+	}
+}
+
+func TestToggleSelection_AddsAndRemoves(t *testing.T) {
+	m, _ := newSelectionTestModel(t, true)
+
+	m = pressSpace(t, m)
+	sv := m.SelectedServer()
+	if sv == nil || !m.selectedHosts[sv.Hostname] {
+		t.Fatalf("expected highlighted host to be selected, got %v", m.selectedHosts)
+	}
+
+	// Toggle it back off.
+	m = pressSpace(t, m)
+	if len(m.selectedHosts) != 0 {
+		t.Errorf("expected selection cleared, got %v", m.selectedHosts)
+	}
+}
+
+func TestToggleSelection_CapsAtMaxPanes(t *testing.T) {
+	m, _ := newSelectionTestModel(t, true)
+
+	for range tmux.MaxPanes {
+		m = pressSpace(t, m)
+		m = moveDown(t, m)
+	}
+	if len(m.selectedHosts) != tmux.MaxPanes {
+		t.Fatalf("expected %d hosts selected, got %d: %v", tmux.MaxPanes, len(m.selectedHosts), m.selectedHosts)
+	}
+
+	// One more selection attempt should be rejected.
+	m = pressSpace(t, m)
+	if len(m.selectedHosts) != tmux.MaxPanes {
+		t.Errorf("expected selection to stay capped at %d, got %d", tmux.MaxPanes, len(m.selectedHosts))
+	}
+	if m.status == "" {
+		t.Error("expected a status message explaining the cap")
+	}
+}
+
+func TestHandleConnect_MultipleSelected_OpensTmuxPanes(t *testing.T) {
+	m, mockTmux := newSelectionTestModel(t, true)
+
+	m = pressSpace(t, m)
+	m = moveDown(t, m)
+	m = pressSpace(t, m)
+
+	if len(m.selectedHosts) != 2 {
+		t.Fatalf("expected 2 hosts selected, got %d", len(m.selectedHosts))
+	}
+
+	var gotCmds [][]string
+	mockTmux.OpenSSHPanesFunc = func(cmds [][]string) error {
+		gotCmds = cmds
+		return nil
+	}
+
+	updated, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	gm := updated.(Model)
+
+	if len(gm.selectedHosts) != 0 {
+		t.Errorf("expected selection cleared after connect, got %v", gm.selectedHosts)
+	}
+	if cmd == nil {
+		t.Fatal("expected a command to be returned")
+	}
+
+	msg := cmd()
+	if _, ok := msg.(statusMsg); !ok {
+		t.Fatalf("expected statusMsg, got %#v", msg)
+	}
+	if len(gotCmds) != 2 {
+		t.Fatalf("expected tmux to open 2 panes, got %#v", gotCmds)
+	}
+}
+
+func TestHandleConnect_NoSelection_FallsBackToHighlighted(t *testing.T) {
+	m, mockTmux := newSelectionTestModel(t, true)
+
+	mockTmux.OpenSSHPanesFunc = func(cmds [][]string) error {
+		t.Fatal("tmux should not be used for a single-host connect")
+		return nil
+	}
+
+	_, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if cmd == nil {
+		t.Fatal("expected a command to be returned for the highlighted host")
+	}
+}

@@ -202,7 +202,7 @@ func TestFilteredServersSurviveResizeAndRefresh(t *testing.T) {
 		width:  120,
 		height: 40,
 	}
-	m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+	m.table = m.rebuildTable()
 
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	gm := updated.(Model)

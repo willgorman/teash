@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/evertras/bubble-table/table"
 
 	"github.com/willgorman/teash/internal/app"
+	"github.com/willgorman/teash/internal/tmux"
 )
 
 // Mode represents the current TUI interaction mode.
@@ -42,14 +44,35 @@ type Model struct {
 	colSelector   columnSelector
 	columnFilters []app.ColumnFilter // AND'd across columns, OR'd within a column
 	activeSearch  string             // active '/' free-text query; mutually exclusive with columnFilters
+	selectedHosts map[string]bool    // hostnames checked off for multi-host tmux connect
+	tmuxAvailable bool               // whether tmux multi-connect is usable in this environment
 }
 
 // New creates a new TUI Model backed by the given service.
 func New(service *app.Service) Model {
 	return Model{
-		service: service,
-		mode:    ModeNormal,
+		service:       service,
+		mode:          ModeNormal,
+		selectedHosts: map[string]bool{},
+		tmuxAvailable: service.TmuxAvailable(),
 	}
+}
+
+// rebuildTable rebuilds the table from current model state (visible
+// servers, selection, dimensions), preserving the currently highlighted
+// host if it's still visible. Call after anything that changes what should
+// be displayed.
+func (m Model) rebuildTable() table.Model {
+	t := buildTable(m.visibleServers(), m.labelKeys, m.width, m.height, m.selectedHosts)
+	if sv := m.SelectedServer(); sv != nil {
+		for i, row := range t.GetVisibleRows() {
+			if hostname, _ := row.Data[colHostname].(string); hostname == sv.Hostname {
+				t = t.WithHighlightedRow(i)
+				break
+			}
+		}
+	}
+	return t
 }
 
 type serversLoadedMsg struct {
@@ -106,14 +129,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 		m.height = msg.Height
 		if m.ready {
-			m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+			m.table = m.rebuildTable()
 		}
 		return m, nil
 
 	case serversLoadedMsg:
 		m.servers = msg.servers
 		m.labelKeys = msg.labelKeys
-		m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+		m.table = m.rebuildTable()
 		m.ready = true
 		m.err = nil
 		m.refreshing = false
@@ -205,18 +228,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.table, _ = m.table.Update(tea.KeyMsg{Type: tea.KeyUp})
 		return m, nil
 	case isKey(msg, KeyEnter):
-		sv := m.SelectedServer()
-		if sv != nil {
-			login := m.service.DefaultLogin()
-			cmd := m.service.SSHCmd(sv.Hostname, login)
-			return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
-				if err != nil {
-					return errMsg{err}
-				}
-				return nil
-			})
-		}
-		return m, nil
+		return m.handleConnect()
+	case isKey(msg, KeySelect):
+		return m.toggleSelection()
 	case isKey(msg, KeyRefresh):
 		if m.refreshing {
 			return m, nil
@@ -236,14 +250,14 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.columnFilters = nil
 		m.mode = ModeSearch
 		m.searchInput = newSearchInput()
-		m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+		m.table = m.rebuildTable()
 		return m, m.searchInput.input.Focus()
 	case isKey(msg, KeyColFilter):
 		m.activeSearch = ""
 		allCols := append([]string{colHostname, colIP, colOS}, m.labelKeys...)
 		m.colSelector = newColumnSelector(allCols)
 		m.mode = ModeColumnFilter
-		m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+		m.table = m.rebuildTable()
 		return m, nil
 	}
 
@@ -259,14 +273,14 @@ func (m Model) handleSearchKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		// Clear search and return to normal
 		m.mode = ModeNormal
 		m.activeSearch = ""
-		m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+		m.table = m.rebuildTable()
 		m.status = ""
 		return m, nil
 	case isKey(msg, KeyEnter):
 		// Apply search
 		m.mode = ModeNormal
 		m.activeSearch = m.searchInput.Value()
-		m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+		m.table = m.rebuildTable()
 		m.status = m.filterStatus()
 		return m, nil
 	}
@@ -296,7 +310,7 @@ func (m Model) handleColumnFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case isKey(msg, KeyClearFilter):
 			col := m.colSelector.SelectedColumn()
 			m.columnFilters = removeColumnFilter(m.columnFilters, col)
-			m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+			m.table = m.rebuildTable()
 			m.status = m.filterStatus()
 			return m, nil
 		case isKey(msg, KeyEnter):
@@ -320,7 +334,7 @@ func (m Model) handleColumnFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		val := m.colSelector.HighlightedValue()
 		if val != "" {
 			m.columnFilters = toggleColumnFilterValue(m.columnFilters, col, val)
-			m.table = buildTable(m.visibleServers(), m.labelKeys, m.width, m.height)
+			m.table = m.rebuildTable()
 			m.status = m.filterStatus()
 		}
 		return m, nil
@@ -471,4 +485,74 @@ func (m Model) SelectedServer() *app.ServerView {
 		}
 	}
 	return nil
+}
+
+// handleConnect starts an SSH session for the highlighted (or singly
+// checked) server, or — when more than one host is checked off — opens a
+// tmux window with one pane per checked host (see toggleSelection).
+func (m Model) handleConnect() (tea.Model, tea.Cmd) {
+	if len(m.selectedHosts) > 1 {
+		hosts := make([]string, 0, len(m.selectedHosts))
+		for h := range m.selectedHosts {
+			hosts = append(hosts, h)
+		}
+		sort.Strings(hosts)
+		login := m.service.DefaultLogin()
+		m.selectedHosts = map[string]bool{}
+		m.table = m.rebuildTable()
+		return m, func() tea.Msg {
+			if err := m.service.OpenTmuxSSHSessions(hosts, login); err != nil {
+				return errMsg{err}
+			}
+			return statusMsg{text: fmt.Sprintf("Opened tmux panes for %d hosts", len(hosts))}
+		}
+	}
+
+	hostname := ""
+	if len(m.selectedHosts) == 1 {
+		for h := range m.selectedHosts {
+			hostname = h
+		}
+	} else if sv := m.SelectedServer(); sv != nil {
+		hostname = sv.Hostname
+	}
+	if hostname == "" {
+		return m, nil
+	}
+
+	login := m.service.DefaultLogin()
+	cmd := m.service.SSHCmd(hostname, login)
+	m.selectedHosts = map[string]bool{}
+	m.table = m.rebuildTable()
+	return m, tea.ExecProcess(cmd, func(err error) tea.Msg {
+		if err != nil {
+			return errMsg{err}
+		}
+		return nil
+	})
+}
+
+// toggleSelection checks or unchecks the highlighted server for a multi-host
+// tmux connect. Only available when tmux is installed and teash is running
+// inside an active tmux session; capped at tmux.MaxPanes hosts.
+func (m Model) toggleSelection() (tea.Model, tea.Cmd) {
+	if !m.tmuxAvailable {
+		m.status = "tmux not detected (install tmux and run teash inside a tmux session to select multiple hosts)"
+		return m, nil
+	}
+	sv := m.SelectedServer()
+	if sv == nil {
+		return m, nil
+	}
+	if m.selectedHosts[sv.Hostname] {
+		delete(m.selectedHosts, sv.Hostname)
+	} else {
+		if len(m.selectedHosts) >= tmux.MaxPanes {
+			m.status = fmt.Sprintf("Max %d hosts can be selected at once", tmux.MaxPanes)
+			return m, nil
+		}
+		m.selectedHosts[sv.Hostname] = true
+	}
+	m.table = m.rebuildTable()
+	return m, nil
 }

@@ -14,6 +14,7 @@ const (
 	KeyEnter       = "enter"
 	KeyRefresh     = "r"
 	KeyAddLabel    = "a"
+	KeySelect      = " "
 	KeySearch      = "/"
 	KeyColFilter   = "c"
 	KeyEscape      = "esc"

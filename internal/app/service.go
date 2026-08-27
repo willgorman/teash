@@ -11,6 +11,7 @@ import (
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/teleport"
+	"github.com/willgorman/teash/internal/tmux"
 )
 
 // ServerView is an enriched server representation for display.
@@ -25,6 +26,7 @@ type Service struct {
 	client  teleport.Client
 	cache   cache.Store
 	labels  labels.Store
+	tmux    tmux.Client
 	status  *teleport.Status
 	cluster string
 }
@@ -35,7 +37,13 @@ func NewService(client teleport.Client, cacheStore cache.Store, labelStore label
 		client: client,
 		cache:  cacheStore,
 		labels: labelStore,
+		tmux:   tmux.NewClient(),
 	}
+}
+
+// SetTmuxClient overrides the tmux client, primarily for tests.
+func (s *Service) SetTmuxClient(c tmux.Client) {
+	s.tmux = c
 }
 
 // DetectCluster calls tsh status to determine the active cluster.
@@ -211,6 +219,23 @@ func (s *Service) LoginCmd() *exec.Cmd {
 // SSHCmd returns an exec.Cmd for tsh ssh to the given host.
 func (s *Service) SSHCmd(hostname, login string) *exec.Cmd {
 	return s.client.SSHCmd(hostname, login)
+}
+
+// TmuxAvailable reports whether tmux is installed and teash is running
+// inside an active tmux session, which is required to open multiple hosts
+// at once as tmux panes.
+func (s *Service) TmuxAvailable() bool {
+	return s.tmux.Available()
+}
+
+// OpenTmuxSSHSessions opens a tmux window with one pane per host (up to
+// tmux.MaxPanes), each running `tsh ssh` to that host.
+func (s *Service) OpenTmuxSSHSessions(hostnames []string, login string) error {
+	cmds := make([][]string, len(hostnames))
+	for i, h := range hostnames {
+		cmds[i] = s.client.SSHCmd(h, login).Args
+	}
+	return s.tmux.OpenSSHPanes(cmds)
 }
 
 // RawCacheData returns the raw JSON from the cache for the current cluster.
