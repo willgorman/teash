@@ -2,57 +2,94 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/willgorman/teash/internal/tmux"
 )
 
-func (m Model) renderStatusBar() string {
-	cluster := m.service.ActiveCluster()
-	clusterStr := styleCluster.Render(cluster)
+// renderTitle draws the slim neon banner above the table.
+func (m Model) renderTitle() string {
+	brand := styleTitle.Render("⚡ TEASH") + styleTitleAccent.Render(" //") + " " + styleCluster.Render(m.service.ActiveCluster())
 
-	cacheAge := ""
+	width := m.width
+	if width <= 0 {
+		width = lipgloss.Width(brand)
+	}
+	rule := ""
+	if pad := width - lipgloss.Width(brand) - 1; pad > 0 {
+		rule = " " + styleDivider.Render(strings.Repeat("─", pad))
+	}
+	return brand + rule
+}
+
+// segment renders a single status bar chip: an icon plus styled text.
+func segment(icon string, style func(...string) string, text string) string {
+	if text == "" {
+		return ""
+	}
+	return style(icon + " " + text)
+}
+
+func (m Model) renderStatusBar() string {
+	segments := make([]string, 0, 8)
+
+	segments = append(segments, segment("⬡", styleCluster.Render, m.service.ActiveCluster()))
+	segments = append(segments, segment("▤", styleStatusBar.Render, fmt.Sprintf("%d servers", len(m.servers))))
+
+	if n := len(m.selectedHosts); n > 0 {
+		segments = append(segments, segment("◉", styleSuccess.Render, fmt.Sprintf("%d/%d selected", n, tmux.MaxPanes)))
+	}
+
 	if updated, err := m.service.CacheLastUpdated(); err == nil && !updated.IsZero() {
 		age := time.Since(updated).Truncate(time.Second)
-		cacheAge = fmt.Sprintf(" | cache: %s ago", formatDuration(age))
+		segments = append(segments, segment("⟳", styleHelp.Render, fmt.Sprintf("cache %s ago", formatDuration(age))))
 	}
 
-	status := ""
 	if m.refreshing {
-		status = " | Refreshing..."
+		segments = append(segments, m.spinner.View()+" "+styleWarning.Render("refreshing"))
 	} else if m.status != "" {
-		status = " | " + m.status
+		segments = append(segments, segment("ℹ", styleWarning.Render, m.status))
 	}
 
-	errStr := ""
-	if m.err != nil {
-		errStr = " | " + styleError.Render(m.err.Error())
-	}
-
-	count := fmt.Sprintf(" | %d servers", len(m.servers))
-
-	selStr := ""
-	if n := len(m.selectedHosts); n > 0 {
-		selStr = fmt.Sprintf(" | selected: %d/%d", n, tmux.MaxPanes)
-	}
-
-	modeStr := ""
 	switch m.mode {
 	case ModeSearch:
-		modeStr = " | MODE: search"
+		segments = append(segments, segment("●", stylePrompt.Render, "MODE: search"))
 	case ModeAddLabel:
-		modeStr = " | MODE: add label"
+		segments = append(segments, segment("●", stylePurple.Render, "MODE: add label"))
 	case ModeColumnFilter, ModeColumnFilterValue:
-		modeStr = " | MODE: column filter"
+		segments = append(segments, segment("●", styleCluster.Render, "MODE: column filter"))
 	}
 
-	helpText := " | j/k:nav enter:ssh r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit"
+	if m.err != nil {
+		segments = append(segments, segment("✖", styleError.Render, m.err.Error()))
+	}
+
+	helpText := "j/k:nav enter:ssh r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit"
 	if m.tmuxAvailable {
-		helpText = " | j/k:nav enter:ssh space:select(tmux) r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit"
+		helpText = "j/k:nav enter:ssh space:select(tmux) r:refresh a:label /:search c:filter shift+←/→:scroll cols q:quit"
 	}
-	help := styleHelp.Render(helpText)
+	segments = append(segments, styleHelp.Render(helpText))
 
-	return styleStatusBar.Render(clusterStr + count + selStr + cacheAge + status + modeStr + errStr + help)
+	return joinNonEmpty(segments, styleSeparator.Render(" │ "))
+}
+
+func joinNonEmpty(parts []string, sep string) string {
+	var sb strings.Builder
+	first := true
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		if !first {
+			sb.WriteString(sep)
+		}
+		sb.WriteString(p)
+		first = false
+	}
+	return sb.String()
 }
 
 func formatDuration(d time.Duration) string {

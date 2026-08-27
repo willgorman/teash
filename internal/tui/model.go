@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/evertras/bubble-table/table"
 
@@ -46,15 +47,20 @@ type Model struct {
 	activeSearch  string             // active '/' free-text query; mutually exclusive with columnFilters
 	selectedHosts map[string]bool    // hostnames checked off for multi-host tmux connect
 	tmuxAvailable bool               // whether tmux multi-connect is usable in this environment
+	spinner       spinner.Model
 }
 
 // New creates a new TUI Model backed by the given service.
 func New(service *app.Service) Model {
+	sp := spinner.New()
+	sp.Spinner = spinner.Points
+	sp.Style = styleSpinner
 	return Model{
 		service:       service,
 		mode:          ModeNormal,
 		selectedHosts: map[string]bool{},
 		tmuxAvailable: service.TmuxAvailable(),
+		spinner:       sp,
 	}
 }
 
@@ -94,7 +100,7 @@ func (m Model) Init() tea.Cmd {
 			return loginDoneMsg{}
 		})
 	}
-	return m.loadServersCmd()
+	return tea.Batch(m.loadServersCmd(), m.spinner.Tick)
 }
 
 func (m Model) loadServersCmd() tea.Cmd {
@@ -155,7 +161,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case loginDoneMsg:
 		// After login, re-detect cluster and load servers
-		return m, func() tea.Msg {
+		return m, tea.Batch(func() tea.Msg {
 			if err := m.service.DetectCluster(context.Background()); err != nil {
 				return errMsg{err}
 			}
@@ -165,7 +171,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			labelKeys := m.service.AllLabelKeys(servers)
 			return serversLoadedMsg{servers: servers, labelKeys: labelKeys}
+		}, m.spinner.Tick)
+
+	case spinner.TickMsg:
+		if !m.refreshing && m.ready {
+			return m, nil
 		}
+		var cmd tea.Cmd
+		m.spinner, cmd = m.spinner.Update(msg)
+		return m, cmd
 
 	case labelAddedMsg:
 		if err := m.service.SetLabel(msg.hostname, msg.key, msg.value); err != nil {
@@ -236,8 +250,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.refreshing = true
-		m.status = "Refreshing..."
-		return m, m.refreshServersCmd()
+		m.status = ""
+		return m, tea.Batch(m.refreshServersCmd(), m.spinner.Tick)
 	case isKey(msg, KeyAddLabel):
 		sv := m.SelectedServer()
 		if sv != nil {
@@ -431,13 +445,15 @@ func (m Model) handleAddLabelKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) View() string {
 	if !m.ready {
-		return "Loading servers...\n"
+		return fmt.Sprintf("\n  %s %s\n", m.spinner.View(), stylePrompt.Render("Loading servers..."))
 	}
 
 	var s string
 
+	s += m.renderTitle() + "\n"
+
 	if len(m.servers) == 0 {
-		s += "No servers found. Press 'r' to refresh or check your tsh login.\n"
+		s += styleWarning.Render("No servers found. Press 'r' to refresh or check your tsh login.") + "\n"
 		s += m.renderStatusBar()
 		return s
 	}

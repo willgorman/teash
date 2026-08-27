@@ -22,7 +22,7 @@ func newSearchInput() searchInput {
 	ti.Focus()
 	ti.CharLimit = 64
 	ti.Width = 40
-	ti.Prompt = stylePrompt.Render("/ ")
+	ti.Prompt = stylePrompt.Render("⚡ ")
 	return searchInput{input: ti}
 }
 
@@ -143,17 +143,19 @@ func (cs columnSelector) View(filters []app.ColumnFilter) string {
 
 func (cs columnSelector) viewColumns(filters []app.ColumnFilter) string {
 	var sb strings.Builder
-	sb.WriteString(stylePrompt.Render("Select column (enter: choose values, x: clear, esc: close):") + "\n")
+	sb.WriteString(styleCluster.Render("▸ Select column (enter: choose values, x: clear, esc: close):") + "\n")
 	for i, col := range cs.columns {
 		marker := "  "
+		colStr := col
 		if i == cs.selected {
-			marker = "> "
+			marker = styleCluster.Render("▸ ")
+			colStr = styleCluster.Render(col)
 		}
 		summary := ""
 		if vals := valuesFor(filters, col); len(vals) > 0 {
-			summary = "  " + styleHelp.Render(strings.Join(vals, ", "))
+			summary = "  " + styleSuccess.Render(strings.Join(vals, ", "))
 		}
-		fmt.Fprintf(&sb, "%s%s%s\n", marker, col, summary)
+		fmt.Fprintf(&sb, "%s%s%s\n", marker, colStr, summary)
 	}
 	return sb.String()
 }
@@ -164,16 +166,16 @@ func (cs columnSelector) viewValues(selectedValues []string) string {
 		selectedSet[v] = true
 	}
 	var sb strings.Builder
-	sb.WriteString(stylePrompt.Render(fmt.Sprintf("Filter %s (space: toggle, enter/esc: back):", cs.SelectedColumn())) + "\n")
+	sb.WriteString(styleCluster.Render(fmt.Sprintf("▸ Filter %s (space: toggle, enter/esc: back):", cs.SelectedColumn())) + "\n")
 	sb.WriteString(cs.input.View() + "\n")
 	for i, v := range cs.values {
-		box := "[ ]"
+		box := styleHelp.Render("◇")
 		if selectedSet[v] {
-			box = "[x]"
+			box = styleSuccess.Render("◆")
 		}
 		marker := "  "
 		if i == cs.valueCursor {
-			marker = "> "
+			marker = styleCluster.Render("▸ ")
 		}
 		fmt.Fprintf(&sb, "%s%s %s\n", marker, box, v)
 	}

@@ -20,7 +20,7 @@ func newLabelInput(hostname string) labelInput {
 	ti.Focus()
 	ti.CharLimit = 128
 	ti.Width = 40
-	ti.Prompt = stylePrompt.Render(fmt.Sprintf("Label for %s > ", hostname))
+	ti.Prompt = stylePurple.Render(fmt.Sprintf("▸ Label for %s » ", hostname))
 	return labelInput{
 		input:    ti,
 		hostname: hostname,

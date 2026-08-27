@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"strings"
+
 	"github.com/charmbracelet/lipgloss"
 	"github.com/evertras/bubble-table/table"
 
@@ -22,7 +24,7 @@ func buildColumns(labelKeys []string, width int) []table.Column {
 	osW := 28
 
 	cols := []table.Column{
-		table.NewColumn(colHostname, "Hostname", hostnameW).WithFiltered(true),
+		table.NewColumn(colHostname, "HOSTNAME", hostnameW).WithFiltered(true),
 		table.NewColumn(colIP, "IP", ipW).WithFiltered(true),
 		table.NewColumn(colOS, "OS", osW).WithFiltered(true),
 	}
@@ -35,7 +37,7 @@ func buildColumns(labelKeys []string, width int) []table.Column {
 	}
 
 	for _, key := range labelKeys {
-		cols = append(cols, table.NewColumn(key, key, labelW).WithFiltered(true))
+		cols = append(cols, table.NewColumn(key, strings.ToUpper(key), labelW).WithFiltered(true))
 	}
 
 	return cols
@@ -67,27 +69,31 @@ func buildTable(servers []app.ServerView, labelKeys []string, width, height int,
 
 	// The table chrome (top/bottom borders, header separator, footer
 	// separator + pagination footer) always adds 6 lines on top of the
-	// visible data rows, and the status bar below the table takes 1 more.
-	// Under-reserving here causes the rendered output to exceed the
-	// terminal height, which pushes the header off-screen via terminal
-	// scrollback instead of the table's own (header-preserving) pagination.
+	// visible data rows, and the title banner above the table plus the
+	// status bar below it take 1 line each. Under-reserving here causes
+	// the rendered output to exceed the terminal height, which pushes the
+	// header off-screen via terminal scrollback instead of the table's own
+	// (header-preserving) pagination.
 	const tableChromeLines = 6
+	const titleLines = 1
 	const statusBarLines = 1
-	tableHeight := max(height-tableChromeLines-statusBarLines, 3)
+	tableHeight := max(height-tableChromeLines-titleLines-statusBarLines, 3)
 
 	t := table.New(cols).
 		WithRows(rows).
 		WithPageSize(tableHeight).
 		Focused(true).
 		SortByAsc(colHostname).
-		WithBaseStyle(lipgloss.NewStyle().Align(lipgloss.Left)).
+		BorderRounded().
+		WithBaseStyle(lipgloss.NewStyle().Align(lipgloss.Left).Inherit(styleTableBorder)).
+		HeaderStyle(styleHeader).
 		WithRowStyleFunc(func(in table.RowStyleFuncInput) lipgloss.Style {
 			hostname, _ := in.Row.Data[colHostname].(string)
 			selected := selectedHosts[hostname]
 
 			switch {
 			case in.IsHighlighted && selected:
-				return styleHighlightRow.Bold(true)
+				return styleSelectedHighlightRow
 			case in.IsHighlighted:
 				return styleHighlightRow
 			case selected:
