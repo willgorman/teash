@@ -13,6 +13,7 @@ import (
 
 	"github.com/willgorman/teash/internal/app"
 	"github.com/willgorman/teash/internal/cache"
+	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/teleport"
 )
@@ -42,8 +43,9 @@ func newTestModel(t *testing.T) Model {
 
 	cacheStore := &cache.FileStore{BaseDir: t.TempDir()}
 	labelStore := &labels.FileStore{BaseDir: t.TempDir()}
+	filterSetStore := &filtersets.FileStore{BaseDir: t.TempDir()}
 
-	svc := app.NewService(mock, cacheStore, labelStore)
+	svc := app.NewService(mock, cacheStore, labelStore, filterSetStore)
 	svc.SetCluster("test-cluster")
 
 	// Pre-populate cache so LoadServers works
@@ -112,8 +114,9 @@ func TestModel_EmptyServerList(t *testing.T) {
 
 	cacheStore := &cache.FileStore{BaseDir: t.TempDir()}
 	labelStore := &labels.FileStore{BaseDir: t.TempDir()}
+	filterSetStore := &filtersets.FileStore{BaseDir: t.TempDir()}
 
-	svc := app.NewService(mock, cacheStore, labelStore)
+	svc := app.NewService(mock, cacheStore, labelStore, filterSetStore)
 	svc.SetCluster("empty-cluster")
 
 	// Pre-populate with empty cache

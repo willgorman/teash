@@ -24,6 +24,8 @@ const (
 	ModeAddLabel
 	ModeColumnFilter
 	ModeColumnFilterValue
+	ModeSaveFilterSet
+	ModeFilterSetList
 )
 
 // Model is the top-level BubbleTea model for the TUI.
@@ -48,6 +50,10 @@ type Model struct {
 	selectedHosts map[string]bool    // hostnames checked off for multi-host tmux connect
 	tmuxAvailable bool               // whether tmux multi-connect is usable in this environment
 	spinner       spinner.Model
+
+	filterSetInput  saveFilterSetInput
+	filterSetItems  []app.FilterSetItem
+	filterSetCursor int
 }
 
 // New creates a new TUI Model backed by the given service.
@@ -209,6 +215,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.colSelector, cmd = m.colSelector.Update(msg)
 		return m, cmd
+	case ModeSaveFilterSet:
+		var cmd tea.Cmd
+		m.filterSetInput, cmd = m.filterSetInput.Update(msg)
+		return m, cmd
 	}
 
 	var cmd tea.Cmd
@@ -230,6 +240,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleSearchKey(msg)
 	case ModeColumnFilter, ModeColumnFilterValue:
 		return m.handleColumnFilterKey(msg)
+	case ModeSaveFilterSet:
+		return m.handleSaveFilterSetKey(msg)
+	case ModeFilterSetList:
+		return m.handleFilterSetListKey(msg)
 	}
 
 	switch {
@@ -272,6 +286,24 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.colSelector = newColumnSelector(allCols)
 		m.mode = ModeColumnFilter
 		m.table = m.rebuildTable()
+		return m, nil
+	case isKey(msg, KeySaveFilter):
+		if len(m.columnFilters) == 0 && m.activeSearch == "" {
+			m.status = "no active filter to save"
+			return m, nil
+		}
+		m.mode = ModeSaveFilterSet
+		m.filterSetInput = newSaveFilterSetInput()
+		return m, m.filterSetInput.input.Focus()
+	case isKey(msg, KeyFilterSets):
+		items, err := m.service.ListFilterSets()
+		if err != nil {
+			m.err = err
+			return m, nil
+		}
+		m.filterSetItems = items
+		m.filterSetCursor = 0
+		m.mode = ModeFilterSetList
 		return m, nil
 	}
 
@@ -367,6 +399,91 @@ func (m Model) handleColumnFilterKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.colSelector, cmd = m.colSelector.Update(msg)
 	return m, cmd
+}
+
+func (m Model) handleSaveFilterSetKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case isKey(msg, KeyEscape):
+		m.mode = ModeNormal
+		return m, nil
+	case isKey(msg, KeyToggleScope):
+		m.filterSetInput.global = !m.filterSetInput.global
+		return m, nil
+	case isKey(msg, KeyEnter):
+		name := m.filterSetInput.Name()
+		if name == "" {
+			m.err = fmt.Errorf("filter set name cannot be empty")
+			return m, nil
+		}
+		var err error
+		if m.filterSetInput.global {
+			err = m.service.SaveGlobalFilterSet(name, m.columnFilters, m.activeSearch)
+		} else {
+			err = m.service.SaveClusterFilterSet(name, m.columnFilters, m.activeSearch)
+		}
+		if err != nil {
+			m.err = err
+			return m, nil
+		}
+		m.err = nil
+		m.mode = ModeNormal
+		m.status = fmt.Sprintf("Saved filter set %q", name)
+		return m, nil
+	}
+
+	var cmd tea.Cmd
+	m.filterSetInput, cmd = m.filterSetInput.Update(msg)
+	return m, cmd
+}
+
+func (m Model) handleFilterSetListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case isKey(msg, KeyEscape):
+		m.mode = ModeNormal
+		return m, nil
+	case isKey(msg, KeyDown, KeyDownArrow, KeyCtrlNext):
+		if m.filterSetCursor < len(m.filterSetItems)-1 {
+			m.filterSetCursor++
+		}
+		return m, nil
+	case isKey(msg, KeyUp, KeyUpArrow, KeyCtrlPrev):
+		if m.filterSetCursor > 0 {
+			m.filterSetCursor--
+		}
+		return m, nil
+	case isKey(msg, KeyEnter):
+		if m.filterSetCursor < 0 || m.filterSetCursor >= len(m.filterSetItems) {
+			return m, nil
+		}
+		item := m.filterSetItems[m.filterSetCursor]
+		m.columnFilters = item.ColumnFilters
+		m.activeSearch = item.Search
+		m.mode = ModeNormal
+		m.table = m.rebuildTable()
+		m.status = m.filterStatus()
+		return m, nil
+	case isKey(msg, KeyClearFilter):
+		if m.filterSetCursor < 0 || m.filterSetCursor >= len(m.filterSetItems) {
+			return m, nil
+		}
+		item := m.filterSetItems[m.filterSetCursor]
+		if err := m.service.DeleteFilterSet(item.Name, item.Global); err != nil {
+			m.err = err
+			return m, nil
+		}
+		items, err := m.service.ListFilterSets()
+		if err != nil {
+			m.err = err
+			return m, nil
+		}
+		m.filterSetItems = items
+		if m.filterSetCursor >= len(m.filterSetItems) {
+			m.filterSetCursor = max(len(m.filterSetItems)-1, 0)
+		}
+		m.status = fmt.Sprintf("Deleted filter set %q", item.Name)
+		return m, nil
+	}
+	return m, nil
 }
 
 // removeColumnFilter returns filters with the entry for col dropped, if any.
@@ -469,6 +586,10 @@ func (m Model) View() string {
 		s += m.searchInput.View() + "\n"
 	case ModeColumnFilter, ModeColumnFilterValue:
 		s += m.colSelector.View(m.columnFilters)
+	case ModeSaveFilterSet:
+		s += m.filterSetInput.View() + "\n"
+	case ModeFilterSetList:
+		s += filterSetListView(m.filterSetItems, m.filterSetCursor)
 	default:
 		s += m.renderStatusBar()
 	}

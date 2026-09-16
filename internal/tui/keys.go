@@ -20,6 +20,9 @@ const (
 	KeyEscape      = "esc"
 	KeyToggle      = " "
 	KeyClearFilter = "x"
+	KeySaveFilter  = "s"
+	KeyFilterSets  = "f"
+	KeyToggleScope = "tab"
 )
 
 func isKey(msg tea.KeyMsg, keys ...string) bool {

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/willgorman/teash/internal/cache"
+	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/teleport"
 	"github.com/willgorman/teash/internal/tmux"
@@ -43,8 +44,9 @@ func newTestService(t *testing.T) (*Service, *teleport.MockClient) {
 
 	cacheStore := &cache.FileStore{BaseDir: t.TempDir()}
 	labelStore := &labels.FileStore{BaseDir: t.TempDir()}
+	filterSetStore := &filtersets.FileStore{BaseDir: t.TempDir()}
 
-	svc := NewService(mock, cacheStore, labelStore)
+	svc := NewService(mock, cacheStore, labelStore, filterSetStore)
 	return svc, mock
 }
 

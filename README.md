@@ -36,10 +36,28 @@ Then run `teash`.   Use `tsh` to manage sessions and `teash` will work with the 
 In scroll mode
 * `/` - start a fuzzy search using all columns
 * `c` - activate column selection mode
+* `s` - save the active filter (search or column filter) as a named, reusable filter set
+* `f` - browse saved filter sets: `enter` to apply one, `x` to delete it
 * `q` - quit
 * `enter` - close `teash` and connect to the selected server
 
 In column selection mode
 * Select a number corresponding to a column to enter search mode using just that column
 * `esc` - return to scroll mode
-  
+
+### Saved Filter Sets
+
+Press `s` while a search or column filter is active to save it under a name. Press `tab` while naming it
+to toggle between saving it just for the current cluster or globally (available in every cluster). Press
+`f` at any time to browse saved filter sets, apply one with `enter`, or remove one with `x`.
+
+Filter sets are stored in `~/.local/share/teash/filter-sets.yaml` (or `$XDG_DATA_HOME/teash/filter-sets.yaml`),
+a plain YAML file that's easy to share or check into a dotfiles repo. You can also manage them from the
+command line:
+
+```sh
+teash export-filters > filter-sets.yaml
+teash import-filters filter-sets.yaml
+teash import-filters https://example.com/team-filter-sets.yaml
+```
+

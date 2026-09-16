@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/willgorman/teash/internal/cache"
+	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/teleport"
 	"github.com/willgorman/teash/internal/tmux"
@@ -23,21 +24,23 @@ type ServerView struct {
 
 // Service orchestrates teleport client, cache, and label operations.
 type Service struct {
-	client  teleport.Client
-	cache   cache.Store
-	labels  labels.Store
-	tmux    tmux.Client
-	status  *teleport.Status
-	cluster string
+	client     teleport.Client
+	cache      cache.Store
+	labels     labels.Store
+	filterSets filtersets.Store
+	tmux       tmux.Client
+	status     *teleport.Status
+	cluster    string
 }
 
 // NewService creates a new Service with the given dependencies.
-func NewService(client teleport.Client, cacheStore cache.Store, labelStore labels.Store) *Service {
+func NewService(client teleport.Client, cacheStore cache.Store, labelStore labels.Store, filterSetStore filtersets.Store) *Service {
 	return &Service{
-		client: client,
-		cache:  cacheStore,
-		labels: labelStore,
-		tmux:   tmux.NewClient(),
+		client:     client,
+		cache:      cacheStore,
+		labels:     labelStore,
+		filterSets: filterSetStore,
+		tmux:       tmux.NewClient(),
 	}
 }
 

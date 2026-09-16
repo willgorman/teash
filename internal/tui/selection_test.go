@@ -7,6 +7,7 @@ import (
 
 	"github.com/willgorman/teash/internal/app"
 	"github.com/willgorman/teash/internal/cache"
+	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/teleport"
 	"github.com/willgorman/teash/internal/tmux"
@@ -17,7 +18,8 @@ func newSelectionTestModel(t *testing.T, tmuxAvailable bool) (Model, *tmux.MockC
 
 	cacheStore := &cache.FileStore{BaseDir: t.TempDir()}
 	labelStore := &labels.FileStore{BaseDir: t.TempDir()}
-	svc := app.NewService(&teleport.MockClient{}, cacheStore, labelStore)
+	filterSetStore := &filtersets.FileStore{BaseDir: t.TempDir()}
+	svc := app.NewService(&teleport.MockClient{}, cacheStore, labelStore, filterSetStore)
 
 	mockTmux := &tmux.MockClient{
 		AvailableFunc: func() bool { return tmuxAvailable },
