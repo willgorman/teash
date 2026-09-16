@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 
 	"github.com/BurntSushi/toml"
@@ -12,6 +13,24 @@ import (
 
 // ImportFile maps cluster name → hostname → label key → label value.
 type ImportFile = map[string]ServerLabels
+
+// Import reads label data from source, which may be a local file path, an
+// http(s) URL, or a git+ repository reference (see ImportFromGit).
+func Import(source string) (ImportFile, error) {
+	switch {
+	case isGitSource(source):
+		return ImportFromGit(source)
+	case isHTTPSource(source):
+		return ImportFromURL(source)
+	default:
+		return ImportFromFile(source)
+	}
+}
+
+func isHTTPSource(source string) bool {
+	u, err := url.Parse(source)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https")
+}
 
 // ImportFromFile reads a YAML or TOML file and returns the parsed label data.
 // The file format is detected by attempting YAML first, then TOML.

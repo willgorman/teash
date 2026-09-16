@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/evertras/bubble-table/table"
 
 	"github.com/willgorman/teash/internal/app"
+	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/tmux"
 )
 
@@ -26,6 +28,8 @@ const (
 	ModeColumnFilterValue
 	ModeSaveFilterSet
 	ModeFilterSetList
+	ModeImportLabels
+	ModeExportLabels
 )
 
 // Model is the top-level BubbleTea model for the TUI.
@@ -54,6 +58,9 @@ type Model struct {
 	filterSetInput  saveFilterSetInput
 	filterSetItems  []app.FilterSetItem
 	filterSetCursor int
+
+	importInput importInput
+	exportInput exportInput
 }
 
 // New creates a new TUI Model backed by the given service.
@@ -117,6 +124,21 @@ func (m Model) loadServersCmd() tea.Cmd {
 		}
 		labelKeys := m.service.AllLabelKeys(servers)
 		return serversLoadedMsg{servers: servers, labelKeys: labelKeys}
+	}
+}
+
+type labelsImportedMsg struct{ err error }
+
+func (m Model) importLabelsCmd(source string) tea.Cmd {
+	return func() tea.Msg {
+		data, err := labels.Import(source)
+		if err != nil {
+			return labelsImportedMsg{err: fmt.Errorf("import: %w", err)}
+		}
+		if err := m.service.ImportLabels(data); err != nil {
+			return labelsImportedMsg{err: fmt.Errorf("import: %w", err)}
+		}
+		return labelsImportedMsg{}
 	}
 }
 
@@ -187,6 +209,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
 
+	case labelsImportedMsg:
+		if msg.err != nil {
+			m.err = msg.err
+			m.status = ""
+			return m, nil
+		}
+		m.err = nil
+		m.status = "Labels imported"
+		return m, m.loadServersCmd()
+
 	case labelAddedMsg:
 		if err := m.service.SetLabel(msg.hostname, msg.key, msg.value); err != nil {
 			m.err = err
@@ -219,6 +251,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.filterSetInput, cmd = m.filterSetInput.Update(msg)
 		return m, cmd
+	case ModeImportLabels:
+		var cmd tea.Cmd
+		m.importInput, cmd = m.importInput.Update(msg)
+		return m, cmd
+	case ModeExportLabels:
+		var cmd tea.Cmd
+		m.exportInput, cmd = m.exportInput.Update(msg)
+		return m, cmd
 	}
 
 	var cmd tea.Cmd
@@ -244,6 +284,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleSaveFilterSetKey(msg)
 	case ModeFilterSetList:
 		return m.handleFilterSetListKey(msg)
+	case ModeImportLabels:
+		return m.handleImportLabelsKey(msg)
+	case ModeExportLabels:
+		return m.handleExportLabelsKey(msg)
 	}
 
 	switch {
@@ -305,6 +349,14 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.filterSetCursor = 0
 		m.mode = ModeFilterSetList
 		return m, nil
+	case isKey(msg, KeyImport):
+		m.mode = ModeImportLabels
+		m.importInput = newImportInput()
+		return m, m.importInput.input.Focus()
+	case isKey(msg, KeyExport):
+		m.mode = ModeExportLabels
+		m.exportInput = newExportInput()
+		return m, m.exportInput.input.Focus()
 	}
 
 	// Pass other keys to table for built-in handling
@@ -560,6 +612,81 @@ func (m Model) handleAddLabelKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+func (m Model) handleImportLabelsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case isKey(msg, KeyEscape):
+		m.mode = ModeNormal
+		return m, nil
+	case isKey(msg, KeyEnter):
+		source := m.importInput.Value()
+		if source == "" {
+			m.err = fmt.Errorf("import source cannot be empty")
+			return m, nil
+		}
+		m.mode = ModeNormal
+		m.err = nil
+		m.status = "Importing labels..."
+		return m, m.importLabelsCmd(source)
+	}
+
+	var cmd tea.Cmd
+	m.importInput, cmd = m.importInput.Update(msg)
+	return m, cmd
+}
+
+func (m Model) handleExportLabelsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case isKey(msg, KeyEscape):
+		m.mode = ModeNormal
+		return m, nil
+	case isKey(msg, KeyEnter):
+		path := m.exportInput.Value()
+		if path == "" {
+			m.err = fmt.Errorf("export path cannot be empty")
+			return m, nil
+		}
+		return m.exportLabelsToFile(path)
+	}
+
+	var cmd tea.Cmd
+	m.exportInput, cmd = m.exportInput.Update(msg)
+	return m, cmd
+}
+
+// exportLabelsToFile writes the current cluster's user labels to path,
+// choosing YAML or TOML based on the file extension (.toml → TOML, else
+// YAML).
+func (m Model) exportLabelsToFile(path string) (tea.Model, tea.Cmd) {
+	m.mode = ModeNormal
+
+	data, err := m.service.ExportLabels()
+	if err != nil {
+		m.err = err
+		return m, nil
+	}
+
+	f, err := os.Create(path)
+	if err != nil {
+		m.err = err
+		return m, nil
+	}
+	defer f.Close()
+
+	if strings.HasSuffix(strings.ToLower(path), ".toml") {
+		err = labels.ExportToTOML(f, data)
+	} else {
+		err = labels.ExportToYAML(f, data)
+	}
+	if err != nil {
+		m.err = err
+		return m, nil
+	}
+
+	m.err = nil
+	m.status = fmt.Sprintf("Exported labels to %s", path)
+	return m, nil
+}
+
 func (m Model) View() string {
 	if !m.ready {
 		return fmt.Sprintf("\n  %s %s\n", m.spinner.View(), stylePrompt.Render("Loading servers..."))
@@ -590,6 +717,10 @@ func (m Model) View() string {
 		s += m.filterSetInput.View() + "\n"
 	case ModeFilterSetList:
 		s += filterSetListView(m.filterSetItems, m.filterSetCursor)
+	case ModeImportLabels:
+		s += m.importInput.View() + "\n"
+	case ModeExportLabels:
+		s += m.exportInput.View() + "\n"
 	default:
 		s += m.renderStatusBar()
 	}
