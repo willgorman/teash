@@ -18,7 +18,7 @@ type ImportFile = map[string]ServerLabels
 // http(s) URL, or a git+ repository reference (see ImportFromGit).
 func Import(source string) (ImportFile, error) {
 	switch {
-	case isGitSource(source):
+	case IsGitSource(source):
 		return ImportFromGit(source)
 	case isHTTPSource(source):
 		return ImportFromURL(source)
@@ -74,7 +74,28 @@ func parseImportData(data []byte) (ImportFile, error) {
 		return result, nil
 	}
 
+	if looksLikeAnsibleInventory(data) {
+		return nil, fmt.Errorf("this looks like an ansible inventory; use `teash import-ansible <source>`")
+	}
+
 	return nil, fmt.Errorf("unable to parse as YAML or TOML")
+}
+
+// looksLikeAnsibleInventory reports whether data has the shape of an ansible
+// inventory (a top-level "all" group holding hosts or child groups) rather
+// than teash's cluster → host → labels mapping. Kept local rather than
+// calling internal/ansible so that package can keep importing this one.
+func looksLikeAnsibleInventory(data []byte) bool {
+	var doc struct {
+		All struct {
+			Hosts    map[string]yaml.Node `yaml:"hosts"`
+			Children map[string]yaml.Node `yaml:"children"`
+		} `yaml:"all"`
+	}
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return false
+	}
+	return len(doc.All.Hosts) > 0 || len(doc.All.Children) > 0
 }
 
 // ExportToYAML writes label data in YAML format to the given writer.

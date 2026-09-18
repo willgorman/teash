@@ -12,8 +12,9 @@ import (
 // the form git+<repo-url>//<path-in-repo>[#ref].
 const gitSourcePrefix = "git+"
 
-// isGitSource reports whether source uses the git+ import scheme.
-func isGitSource(source string) bool {
+// IsGitSource reports whether source uses the git+ import scheme, i.e.
+// git+<repo-url>//<path>[#ref].
+func IsGitSource(source string) bool {
 	return strings.HasPrefix(source, gitSourcePrefix)
 }
 
@@ -47,19 +48,20 @@ func parseGitSpec(source string) (repoURL, path, ref string, err error) {
 	return repoURL, path, ref, nil
 }
 
-// ImportFromGit shallow-clones a git repository and parses a YAML/TOML file
-// at the given path within it. source has the form
-// git+<repo-url>//<path-in-repo>[#ref], e.g.
-// git+https://github.com/org/repo.git//labels.yaml#main.
-func ImportFromGit(source string) (ImportFile, error) {
+// FetchGitSource shallow-clones the repository named by source (of the form
+// git+<repo-url>//<path-in-repo>[#ref]) into a temporary directory and calls
+// fn with the absolute path of <path-in-repo> inside the clone. The path may
+// name a file or a directory. The clone is removed once fn returns, so fn
+// must read whatever it needs before returning.
+func FetchGitSource(source string, fn func(localPath string) error) error {
 	repoURL, path, ref, err := parseGitSpec(source)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	tmpDir, err := os.MkdirTemp("", "teash-import-*")
 	if err != nil {
-		return nil, fmt.Errorf("creating temp dir: %w", err)
+		return fmt.Errorf("creating temp dir: %w", err)
 	}
 	defer os.RemoveAll(tmpDir)
 
@@ -70,13 +72,33 @@ func ImportFromGit(source string) (ImportFile, error) {
 	args = append(args, repoURL, tmpDir)
 
 	if out, err := exec.Command("git", args...).CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("cloning %s: %w: %s", repoURL, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("cloning %s: %w: %s", repoURL, err, strings.TrimSpace(string(out)))
 	}
 
-	data, err := os.ReadFile(filepath.Join(tmpDir, path))
+	full := filepath.Join(tmpDir, path)
+	if _, err := os.Stat(full); err != nil {
+		return fmt.Errorf("reading %s from %s: %w", path, repoURL, err)
+	}
+
+	return fn(full)
+}
+
+// ImportFromGit shallow-clones a git repository and parses a YAML/TOML file
+// at the given path within it. source has the form
+// git+<repo-url>//<path-in-repo>[#ref], e.g.
+// git+https://github.com/org/repo.git//labels.yaml#main.
+func ImportFromGit(source string) (ImportFile, error) {
+	var result ImportFile
+	err := FetchGitSource(source, func(localPath string) error {
+		data, err := os.ReadFile(localPath)
+		if err != nil {
+			return fmt.Errorf("reading %s: %w", localPath, err)
+		}
+		result, err = parseImportData(data)
+		return err
+	})
 	if err != nil {
-		return nil, fmt.Errorf("reading %s from %s: %w", path, repoURL, err)
+		return nil, err
 	}
-
-	return parseImportData(data)
+	return result, nil
 }

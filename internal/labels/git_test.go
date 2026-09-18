@@ -67,13 +67,13 @@ func TestParseGitSpec(t *testing.T) {
 }
 
 func TestIsGitSource(t *testing.T) {
-	if !isGitSource("git+https://example.com/repo.git//file.yaml") {
+	if !IsGitSource("git+https://example.com/repo.git//file.yaml") {
 		t.Error("expected git+ prefixed source to be detected as git source")
 	}
-	if isGitSource("https://example.com/file.yaml") {
+	if IsGitSource("https://example.com/file.yaml") {
 		t.Error("did not expect plain URL to be detected as git source")
 	}
-	if isGitSource("/local/path/file.yaml") {
+	if IsGitSource("/local/path/file.yaml") {
 		t.Error("did not expect local path to be detected as git source")
 	}
 }
@@ -188,5 +188,51 @@ func TestImport_Dispatch(t *testing.T) {
 	}
 	if result["cluster-a"]["server1.example.com"]["role"] != "web" {
 		t.Error("expected web role for server1 via file dispatch")
+	}
+}
+
+func TestFetchGitSource_Directory(t *testing.T) {
+	requireGit(t)
+	repoPath := initTestRepo(t)
+
+	// parseGitSpec requires a path after "//", so the repo root is spelled
+	// "//." — the usual form names a subdirectory instead.
+	var seen string
+	err := FetchGitSource("git+"+repoPath+"//.", func(localPath string) error {
+		seen = localPath
+		info, err := os.Stat(localPath)
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			t.Errorf("expected a directory, got %s", localPath)
+		}
+		if _, err := os.Stat(filepath.Join(localPath, "labels.yaml")); err != nil {
+			t.Errorf("expected the clone to contain labels.yaml: %v", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("FetchGitSource: %v", err)
+	}
+	if seen == "" {
+		t.Fatal("expected the callback to run")
+	}
+}
+
+func TestFetchGitSource_CleansUp(t *testing.T) {
+	requireGit(t)
+	repoPath := initTestRepo(t)
+
+	var localPath string
+	if err := FetchGitSource("git+"+repoPath+"//labels.yaml", func(p string) error {
+		localPath = p
+		return nil
+	}); err != nil {
+		t.Fatalf("FetchGitSource: %v", err)
+	}
+
+	if _, err := os.Stat(localPath); !os.IsNotExist(err) {
+		t.Errorf("expected the clone to be removed after FetchGitSource returned, stat err = %v", err)
 	}
 }

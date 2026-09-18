@@ -69,15 +69,19 @@ func (m Model) renderStatusBar() string {
 		segments = append(segments, segment("●", stylePurple.Render, "MODE: import labels"))
 	case ModeExportLabels:
 		segments = append(segments, segment("●", stylePurple.Render, "MODE: export labels"))
+	case ModeImportAnsible:
+		segments = append(segments, segment("●", stylePurple.Render, "MODE: import ansible"))
+	case ModeImportSummary:
+		segments = append(segments, segment("●", styleCluster.Render, "MODE: import summary"))
 	}
 
 	if m.err != nil {
 		segments = append(segments, segment("✖", styleError.Render, m.err.Error()))
 	}
 
-	helpText := "j/k:nav enter:ssh r:refresh a:label i:import e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
+	helpText := "j/k:nav enter:ssh r:refresh a:label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
 	if m.tmuxAvailable {
-		helpText = "j/k:nav enter:ssh space:select(tmux) r:refresh a:label i:import e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
+		helpText = "j/k:nav enter:ssh space:select(tmux) r:refresh a:label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
 	}
 	segments = append(segments, styleHelp.Render(helpText))
 

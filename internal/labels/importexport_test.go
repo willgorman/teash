@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -169,5 +170,32 @@ func TestImportFromFile_InvalidFormat(t *testing.T) {
 	_, err := ImportFromFile(path)
 	if err == nil {
 		t.Error("expected error for invalid format")
+	}
+}
+
+func TestParseImportData_AnsibleInventoryHint(t *testing.T) {
+	const inventory = `_meta: {}
+all:
+  children:
+    platform:
+      hosts:
+        web1: {}
+  hosts:
+    web1:
+      environment: Production
+`
+	_, err := parseImportData([]byte(inventory))
+	if err == nil {
+		t.Fatal("expected an ansible inventory to fail the labels parse")
+	}
+	if !strings.Contains(err.Error(), "import-ansible") {
+		t.Errorf("error = %v, want it to point at `teash import-ansible`", err)
+	}
+
+	// A genuinely unparseable file still gets the generic message.
+	if _, err := parseImportData([]byte("\tnot: [valid")); err == nil {
+		t.Error("expected an error for unparseable data")
+	} else if strings.Contains(err.Error(), "import-ansible") {
+		t.Errorf("error = %v, should not mention import-ansible", err)
 	}
 }

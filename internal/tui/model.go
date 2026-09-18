@@ -12,6 +12,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/evertras/bubble-table/table"
 
+	"github.com/willgorman/teash/internal/ansible"
 	"github.com/willgorman/teash/internal/app"
 	"github.com/willgorman/teash/internal/labels"
 	"github.com/willgorman/teash/internal/tmux"
@@ -30,6 +31,8 @@ const (
 	ModeFilterSetList
 	ModeImportLabels
 	ModeExportLabels
+	ModeImportAnsible
+	ModeImportSummary
 )
 
 // Model is the top-level BubbleTea model for the TUI.
@@ -61,6 +64,9 @@ type Model struct {
 
 	importInput importInput
 	exportInput exportInput
+
+	ansibleInput ansibleImportInput
+	importReport *ansible.Report // reconciliation report shown after an ansible import
 }
 
 // New creates a new TUI Model backed by the given service.
@@ -142,6 +148,28 @@ func (m Model) importLabelsCmd(source string) tea.Cmd {
 	}
 }
 
+type ansibleImportedMsg struct {
+	report ansible.Report
+	err    error
+}
+
+// importAnsibleCmd loads an inventory and merges it into the current
+// cluster's labels. The TUI always imports with the default options;
+// -vars/-groups-key/-prefix are available from `teash import-ansible`.
+func (m Model) importAnsibleCmd(source string) tea.Cmd {
+	return func() tea.Msg {
+		inv, err := ansible.Load(source, ansible.LoadOptions{})
+		if err != nil {
+			return ansibleImportedMsg{err: fmt.Errorf("import ansible: %w", err)}
+		}
+		report, err := m.service.ImportAnsibleInventory(inv, app.AnsibleImportOptions{})
+		if err != nil {
+			return ansibleImportedMsg{err: fmt.Errorf("import ansible: %w", err)}
+		}
+		return ansibleImportedMsg{report: report}
+	}
+}
+
 type refreshDoneMsg struct{}
 
 func (m Model) refreshServersCmd() tea.Cmd {
@@ -219,6 +247,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.status = "Labels imported"
 		return m, m.loadServersCmd()
 
+	case ansibleImportedMsg:
+		if msg.err != nil {
+			m.err = msg.err
+			m.status = ""
+			return m, nil
+		}
+		report := msg.report
+		m.err = nil
+		m.importReport = &report
+		m.mode = ModeImportSummary
+		m.status = report.Summary()
+		// Reload so the new label columns appear behind the summary. Note
+		// serversLoadedMsg overwrites m.status, which is why the summary
+		// lives in the overlay rather than only in the status bar.
+		return m, m.loadServersCmd()
+
 	case labelAddedMsg:
 		if err := m.service.SetLabel(msg.hostname, msg.key, msg.value); err != nil {
 			m.err = err
@@ -259,6 +303,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		var cmd tea.Cmd
 		m.exportInput, cmd = m.exportInput.Update(msg)
 		return m, cmd
+	case ModeImportAnsible:
+		var cmd tea.Cmd
+		m.ansibleInput, cmd = m.ansibleInput.Update(msg)
+		return m, cmd
 	}
 
 	var cmd tea.Cmd
@@ -288,6 +336,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleImportLabelsKey(msg)
 	case ModeExportLabels:
 		return m.handleExportLabelsKey(msg)
+	case ModeImportAnsible:
+		return m.handleAnsibleImportKey(msg)
+	case ModeImportSummary:
+		return m.handleImportSummaryKey(msg)
 	}
 
 	switch {
@@ -353,6 +405,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.mode = ModeImportLabels
 		m.importInput = newImportInput()
 		return m, m.importInput.input.Focus()
+	case isKey(msg, KeyImportAnsible):
+		m.mode = ModeImportAnsible
+		m.ansibleInput = newAnsibleImportInput()
+		return m, m.ansibleInput.input.Focus()
 	case isKey(msg, KeyExport):
 		m.mode = ModeExportLabels
 		m.exportInput = newExportInput()
@@ -634,6 +690,40 @@ func (m Model) handleImportLabelsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+func (m Model) handleAnsibleImportKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case isKey(msg, KeyEscape):
+		m.mode = ModeNormal
+		return m, nil
+	case isKey(msg, KeyEnter):
+		source := m.ansibleInput.Value()
+		if source == "" {
+			m.err = fmt.Errorf("inventory source cannot be empty")
+			return m, nil
+		}
+		m.mode = ModeNormal
+		m.err = nil
+		m.status = "Importing ansible inventory..."
+		return m, m.importAnsibleCmd(source)
+	}
+
+	var cmd tea.Cmd
+	m.ansibleInput, cmd = m.ansibleInput.Update(msg)
+	return m, cmd
+}
+
+// handleImportSummaryKey keeps the post-import report on screen until it's
+// dismissed, swallowing other keys so a stray j/k doesn't scroll the table
+// out from under it.
+func (m Model) handleImportSummaryKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if isKey(msg, KeyEscape, KeyEnter, KeyQuit) {
+		m.mode = ModeNormal
+		m.importReport = nil
+		m.status = m.filterStatus()
+	}
+	return m, nil
+}
+
 func (m Model) handleExportLabelsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case isKey(msg, KeyEscape):
@@ -721,6 +811,14 @@ func (m Model) View() string {
 		s += m.importInput.View() + "\n"
 	case ModeExportLabels:
 		s += m.exportInput.View() + "\n"
+	case ModeImportAnsible:
+		s += m.ansibleInput.View() + "\n"
+	case ModeImportSummary:
+		if m.importReport != nil {
+			s += importSummaryView(*m.importReport, m.height)
+		} else {
+			s += m.renderStatusBar()
+		}
 	default:
 		s += m.renderStatusBar()
 	}

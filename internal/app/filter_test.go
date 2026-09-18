@@ -1,8 +1,10 @@
 package app
 
 import (
+	"reflect"
 	"testing"
 
+	"github.com/willgorman/teash/internal/ansible"
 	"github.com/willgorman/teash/internal/teleport"
 )
 
@@ -171,5 +173,65 @@ func TestDistinctColumnValues(t *testing.T) {
 	wantRole := []string{"web"}
 	if len(gotRole) != len(wantRole) || gotRole[0] != wantRole[0] {
 		t.Fatalf("DistinctColumnValues(role) = %v, want %v (empty label value from db1 must be excluded)", gotRole, wantRole)
+	}
+}
+
+func TestDistinctColumnValues_SplitsMultiValueColumn(t *testing.T) {
+	servers := []ServerView{
+		serverView("web1", "10.0.0.1", "linux", map[string]string{
+			ansible.GroupsLabelKey: "app app_east prod",
+			"region":               "us-east-1a",
+		}),
+		serverView("web2", "10.0.0.2", "linux", map[string]string{
+			ansible.GroupsLabelKey: "app_west prod",
+			"region":               "us-east-1b",
+		}),
+	}
+
+	// The groups column offers individual group names, not the whole
+	// space-joined set each host happens to carry.
+	got := DistinctColumnValues(servers, ansible.GroupsLabelKey)
+	want := []string{"app", "app_east", "app_west", "prod"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("group values = %v, want %v", got, want)
+	}
+
+	// Ordinary label columns keep whole values.
+	if got := DistinctColumnValues(servers, "region"); !reflect.DeepEqual(got, []string{"us-east-1a", "us-east-1b"}) {
+		t.Errorf("region values = %v, want the whole values", got)
+	}
+}
+
+func TestFilterServers_AnsibleGroupSubstring(t *testing.T) {
+	servers := []ServerView{
+		serverView("web1", "10.0.0.1", "linux", map[string]string{ansible.GroupsLabelKey: "app app_east prod"}),
+		serverView("web2", "10.0.0.2", "linux", map[string]string{ansible.GroupsLabelKey: "app_west prod"}),
+		serverView("db1", "10.0.0.3", "linux", map[string]string{ansible.GroupsLabelKey: "storage"}),
+	}
+
+	cases := []struct {
+		name      string
+		value     string
+		wantHosts []string
+	}{
+		// Substring matching means a group name that prefixes others
+		// selects their members too — "app" covers app_*.
+		{name: "group prefix selects narrower groups", value: "app", wantHosts: []string{"web1", "web2"}},
+		{name: "exact subgroup", value: "app_east", wantHosts: []string{"web1"}},
+		{name: "group shared by several hosts", value: "prod", wantHosts: []string{"web1", "web2"}},
+		{name: "group on one host", value: "storage", wantHosts: []string{"db1"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := FilterServers(servers, []ColumnFilter{{Column: ansible.GroupsLabelKey, Values: []string{tc.value}}})
+			var hosts []string
+			for _, sv := range got {
+				hosts = append(hosts, sv.Hostname)
+			}
+			if !reflect.DeepEqual(hosts, tc.wantHosts) {
+				t.Errorf("hosts = %v, want %v", hosts, tc.wantHosts)
+			}
+		})
 	}
 }

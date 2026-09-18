@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/sahilm/fuzzy"
+
+	"github.com/willgorman/teash/internal/ansible"
 )
 
 // Column name constants for the static (non-label) server fields.
@@ -69,15 +71,33 @@ func serverMatchesAllFilters(sv ServerView, colFilters []ColumnFilter) bool {
 	return true
 }
 
+// MultiValueColumns names label columns whose value is a space-separated set
+// rather than a single value. Listing whole values for such a column would
+// offer one entry per *combination* of members, so the column-filter panel
+// offers the individual members instead; FilterServers' substring match then
+// selects every server whose set contains the chosen one.
+var MultiValueColumns = map[string]bool{
+	ansible.GroupsLabelKey: true,
+}
+
 // DistinctColumnValues returns the sorted, deduped set of non-empty values
-// present for the given column across servers.
+// present for the given column across servers. For a MultiValueColumns
+// column, each value is split into its individual members first.
 func DistinctColumnValues(servers []ServerView, column string) []string {
 	seen := make(map[string]bool)
+	multiValue := MultiValueColumns[column]
 	for _, sv := range servers {
 		v := columnValue(sv, column)
-		if v != "" {
-			seen[v] = true
+		if v == "" {
+			continue
 		}
+		if multiValue {
+			for _, field := range strings.Fields(v) {
+				seen[field] = true
+			}
+			continue
+		}
+		seen[v] = true
 	}
 	result := make([]string, 0, len(seen))
 	for v := range seen {

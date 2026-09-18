@@ -8,6 +8,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/willgorman/teash/internal/ansible"
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
@@ -187,6 +188,78 @@ func (s *Service) ImportLabels(data labels.ImportFile) error {
 		}
 	}
 	return s.labels.MergeAll(s.cluster, clusterLabels)
+}
+
+// AnsibleImportOptions configures an ansible inventory import.
+type AnsibleImportOptions struct {
+	ansible.Options
+	// DryRun produces the same report without writing any labels.
+	DryRun bool
+}
+
+// ImportAnsibleInventory converts inv to labels, reconciles the inventory's
+// hostnames against the cached tsh host list, and merges the result into the
+// current cluster's user labels. It performs no network or git IO — the
+// caller loads the inventory (see ansible.Load) — and reads servers from the
+// cache only, so an import never silently depends on a live tsh call.
+func (s *Service) ImportAnsibleInventory(inv *ansible.Inventory, opts AnsibleImportOptions) (ansible.Report, error) {
+	if inv == nil || inv.Len() == 0 {
+		return ansible.Report{}, fmt.Errorf("inventory contains no hosts")
+	}
+
+	servers, err := s.LoadServers()
+	if err != nil {
+		return ansible.Report{}, err
+	}
+	if len(servers) == 0 {
+		return ansible.Report{}, fmt.Errorf("no cached servers for cluster %q; run teash and press 'r' to refresh the server list first", s.cluster)
+	}
+
+	hostnames := make([]string, len(servers))
+	byHostname := make(map[string]*ServerView, len(servers))
+	for i := range servers {
+		hostnames[i] = servers[i].Hostname
+		byHostname[servers[i].Hostname] = &servers[i]
+	}
+
+	byInventoryHost, err := inv.ToLabels(opts.Options)
+	if err != nil {
+		return ansible.Report{}, err
+	}
+	matched, stats := ansible.Match(byInventoryHost, hostnames)
+
+	// Only teleport's own labels count as a collision: labels a previous
+	// ansible import wrote are expected to be overwritten by this one.
+	collisions := make(map[string][]string)
+	for hostname, hostLabels := range matched {
+		view := byHostname[hostname]
+		if view == nil {
+			continue
+		}
+		for key, value := range hostLabels {
+			if existing, ok := view.Server.Labels[key]; ok && existing != value {
+				collisions[key] = append(collisions[key], hostname)
+			}
+		}
+	}
+	for key := range collisions {
+		sort.Strings(collisions[key])
+	}
+
+	if !opts.DryRun {
+		if err := s.labels.MergeAll(s.cluster, matched); err != nil {
+			return ansible.Report{}, fmt.Errorf("saving ansible labels: %w", err)
+		}
+	}
+
+	return ansible.Report{
+		Sources:        inv.Sources,
+		InventoryHosts: inv.Len(),
+		LabelKeys:      opts.LabelKeys(),
+		MatchStats:     stats,
+		Collisions:     collisions,
+		DryRun:         opts.DryRun,
+	}, nil
 }
 
 // ExportLabels returns all user labels for the current cluster in import file format.

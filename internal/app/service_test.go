@@ -7,8 +7,10 @@ import (
 	"os"
 	"os/exec"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/willgorman/teash/internal/ansible"
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
@@ -374,5 +376,212 @@ func TestService_OpenTmuxSSHSessions_PropagatesError(t *testing.T) {
 
 	if err := svc.OpenTmuxSSHSessions([]string{"host1"}, ""); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+// testAnsibleInventory covers the three reconciliation outcomes against
+// example-data/cluster-a.json: an exact hostname match, an FQDN that only
+// matches on its short name, and a host teleport has never heard of.
+const testAnsibleInventory = `_meta: {}
+all:
+  children:
+    prod:
+      children:
+        app:
+          hosts:
+            site1-0101-h01-srv: {}
+      hosts:
+        site1-0101-h01-srv: {}
+    storage:
+      hosts:
+        site1-0102-h07-srv.example.com: {}
+        retired01: {}
+  hosts:
+    site1-0101-h01-srv:
+      environment: Staging
+      datacenter: MISSING
+      region: us-east-1b
+    site1-0102-h07-srv.example.com:
+      environment: Production
+      region: us-east-1a
+      role: db
+    retired01:
+      environment: Lab
+`
+
+// newAnsibleTestService returns a service with the cluster-a fixture cached
+// and the inventory above parsed.
+func newAnsibleTestService(t *testing.T) (*Service, *ansible.Inventory) {
+	t.Helper()
+	svc, _ := newTestService(t)
+	svc.SetCluster("test-cluster")
+	if _, err := svc.RefreshServers(context.Background()); err != nil {
+		t.Fatalf("RefreshServers: %v", err)
+	}
+
+	inv, err := ansible.Parse([]byte(testAnsibleInventory), "hosts.yaml")
+	if err != nil {
+		t.Fatalf("parsing inventory: %v", err)
+	}
+	return svc, inv
+}
+
+func TestService_ImportAnsibleInventory(t *testing.T) {
+	svc, inv := newAnsibleTestService(t)
+
+	report, err := svc.ImportAnsibleInventory(inv, AnsibleImportOptions{})
+	if err != nil {
+		t.Fatalf("ImportAnsibleInventory: %v", err)
+	}
+
+	if report.Matched != 2 {
+		t.Errorf("Matched = %d, want 2", report.Matched)
+	}
+	if report.MatchedByShortName != 1 {
+		t.Errorf("MatchedByShortName = %d, want 1", report.MatchedByShortName)
+	}
+	if report.InventoryHosts != 3 {
+		t.Errorf("InventoryHosts = %d, want 3", report.InventoryHosts)
+	}
+	if !reflect.DeepEqual(report.UnmatchedInventory, []string{"retired01"}) {
+		t.Errorf("UnmatchedInventory = %v, want [retired01]", report.UnmatchedInventory)
+	}
+	if len(report.UnmatchedTSH) != 18 {
+		t.Errorf("UnmatchedTSH = %d hosts, want 18 of the 20 fixture hosts", len(report.UnmatchedTSH))
+	}
+
+	stored, err := svc.labels.GetAll("test-cluster")
+	if err != nil {
+		t.Fatalf("GetAll: %v", err)
+	}
+	if _, ok := stored["retired01"]; ok {
+		t.Error("an unmatched inventory host should not be stored")
+	}
+
+	want := map[string]string{
+		ansible.GroupsLabelKey: "app prod",
+		"environment":          "Staging",
+		"region":               "us-east-1b",
+	}
+	if got := stored["site1-0101-h01-srv"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("labels for the exact match = %#v, want %#v", got, want)
+	}
+	// Labels land on the tsh spelling of the short-name match.
+	if got := stored["site1-0102-h07-srv"]["role"]; got != "db" {
+		t.Errorf("role for the short-name match = %q, want db", got)
+	}
+
+	// The imported values show up merged into the server views.
+	servers, err := svc.LoadServers()
+	if err != nil {
+		t.Fatalf("LoadServers: %v", err)
+	}
+	for _, sv := range servers {
+		if sv.Hostname != "site1-0101-h01-srv" {
+			continue
+		}
+		if sv.AllLabels[ansible.GroupsLabelKey] != "app prod" {
+			t.Errorf("AllLabels = %#v, want the ansible groups merged in", sv.AllLabels)
+		}
+		if sv.AllLabels["region"] != "us-east-1b" {
+			t.Errorf("region = %q, want the inventory value to win over teleport's", sv.AllLabels["region"])
+		}
+	}
+}
+
+func TestService_ImportAnsibleInventory_ReportsRegionCollision(t *testing.T) {
+	svc, inv := newAnsibleTestService(t)
+
+	report, err := svc.ImportAnsibleInventory(inv, AnsibleImportOptions{})
+	if err != nil {
+		t.Fatalf("ImportAnsibleInventory: %v", err)
+	}
+	// The fixture's teleport labels carry region: US-WEST on every host.
+	want := []string{"site1-0101-h01-srv", "site1-0102-h07-srv"}
+	if !reflect.DeepEqual(report.Collisions["region"], want) {
+		t.Errorf("Collisions[region] = %v, want %v", report.Collisions["region"], want)
+	}
+	if !strings.Contains(report.String(), "WARNING: 'region'") {
+		t.Errorf("expected the report to warn about region:\n%s", report)
+	}
+
+	// A prefix moves the inventory values aside, so nothing is shadowed.
+	svc2, inv2 := newAnsibleTestService(t)
+	report2, err := svc2.ImportAnsibleInventory(inv2, AnsibleImportOptions{
+		Options: ansible.Options{Prefix: "ansible_"},
+	})
+	if err != nil {
+		t.Fatalf("ImportAnsibleInventory: %v", err)
+	}
+	if len(report2.Collisions) != 0 {
+		t.Errorf("Collisions = %v, want none with a prefix", report2.Collisions)
+	}
+	stored, err := svc2.labels.GetAll("test-cluster")
+	if err != nil {
+		t.Fatalf("GetAll: %v", err)
+	}
+	if stored["site1-0101-h01-srv"]["ansible_region"] != "us-east-1b" {
+		t.Errorf("expected a prefixed region label, got %#v", stored["site1-0101-h01-srv"])
+	}
+}
+
+func TestService_ImportAnsibleInventory_DryRunWritesNothing(t *testing.T) {
+	svc, inv := newAnsibleTestService(t)
+
+	report, err := svc.ImportAnsibleInventory(inv, AnsibleImportOptions{DryRun: true})
+	if err != nil {
+		t.Fatalf("ImportAnsibleInventory: %v", err)
+	}
+	if !report.DryRun || report.Matched != 2 {
+		t.Errorf("expected a dry-run report with 2 matches, got %+v", report.MatchStats)
+	}
+
+	stored, err := svc.labels.GetAll("test-cluster")
+	if err != nil {
+		t.Fatalf("GetAll: %v", err)
+	}
+	if len(stored) != 0 {
+		t.Errorf("expected no labels to be written, got %#v", stored)
+	}
+}
+
+func TestService_ImportAnsibleInventory_NoCachedServers(t *testing.T) {
+	svc, _ := newTestService(t)
+	svc.SetCluster("test-cluster")
+
+	inv, err := ansible.Parse([]byte(testAnsibleInventory), "hosts.yaml")
+	if err != nil {
+		t.Fatalf("parsing inventory: %v", err)
+	}
+
+	_, err = svc.ImportAnsibleInventory(inv, AnsibleImportOptions{})
+	if err == nil {
+		t.Fatal("expected an error when no servers are cached")
+	}
+	if !strings.Contains(err.Error(), "refresh") {
+		t.Errorf("error = %v, want it to suggest refreshing the server list", err)
+	}
+}
+
+func TestService_AllLabelKeys_IncludesAnsibleGroups(t *testing.T) {
+	svc, inv := newAnsibleTestService(t)
+
+	if _, err := svc.ImportAnsibleInventory(inv, AnsibleImportOptions{}); err != nil {
+		t.Fatalf("ImportAnsibleInventory: %v", err)
+	}
+	servers, err := svc.LoadServers()
+	if err != nil {
+		t.Fatalf("LoadServers: %v", err)
+	}
+
+	keys := svc.AllLabelKeys(servers)
+	found := false
+	for _, k := range keys {
+		if k == ansible.GroupsLabelKey {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("expected %q among the label keys, got %v", ansible.GroupsLabelKey, keys)
 	}
 }
