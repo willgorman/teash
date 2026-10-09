@@ -33,6 +33,7 @@ const (
 	ModeExportLabels
 	ModeImportAnsible
 	ModeImportSummary
+	ModeDeleteLabel
 )
 
 // Model is the top-level BubbleTea model for the TUI.
@@ -49,6 +50,7 @@ type Model struct {
 	ready         bool
 	refreshing    bool
 	labelInput    labelInput
+	labelDeleter  labelDeleter
 	needLogin     bool
 	searchInput   searchInput
 	colSelector   columnSelector
@@ -324,6 +326,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch m.mode {
 	case ModeAddLabel:
 		return m.handleAddLabelKey(msg)
+	case ModeDeleteLabel:
+		return m.handleDeleteLabelKey(msg)
 	case ModeSearch:
 		return m.handleSearchKey(msg)
 	case ModeColumnFilter, ModeColumnFilterValue:
@@ -369,6 +373,18 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.labelInput = newLabelInput(sv.Hostname)
 			return m, m.labelInput.input.Focus()
 		}
+		return m, nil
+	case isKey(msg, KeyDeleteLabel):
+		sv := m.SelectedServer()
+		if sv == nil {
+			return m, nil
+		}
+		if len(sv.UserLabels) == 0 {
+			m.status = fmt.Sprintf("%s has no user-defined labels to delete", sv.Hostname)
+			return m, nil
+		}
+		m.mode = ModeDeleteLabel
+		m.labelDeleter = newLabelDeleter(sv.Hostname, sv.UserLabels)
 		return m, nil
 	case isKey(msg, KeySearch):
 		m.columnFilters = nil
@@ -668,6 +684,40 @@ func (m Model) handleAddLabelKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// handleDeleteLabelKey drives the 'd' picker. It stays open after a delete so
+// several labels can be removed in a row, closing once none are left.
+func (m Model) handleDeleteLabelKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch {
+	case isKey(msg, KeyEscape):
+		m.mode = ModeNormal
+		return m, nil
+	case isKey(msg, KeyDown, KeyDownArrow, KeyCtrlNext):
+		m.labelDeleter = m.labelDeleter.moveDown()
+		return m, nil
+	case isKey(msg, KeyUp, KeyUpArrow, KeyCtrlPrev):
+		m.labelDeleter = m.labelDeleter.moveUp()
+		return m, nil
+	case isKey(msg, KeyEnter, KeyClearFilter):
+		key := m.labelDeleter.HighlightedKey()
+		if key == "" {
+			return m, nil
+		}
+		hostname := m.labelDeleter.hostname
+		if err := m.service.DeleteLabel(hostname, key); err != nil {
+			m.err = err
+			return m, nil
+		}
+		m.err = nil
+		m.labelDeleter = m.labelDeleter.without(key)
+		if m.labelDeleter.Empty() {
+			m.mode = ModeNormal
+		}
+		m.status = fmt.Sprintf("Deleted %s from %s", key, hostname)
+		return m, m.loadServersCmd()
+	}
+	return m, nil
+}
+
 func (m Model) handleImportLabelsKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case isKey(msg, KeyEscape):
@@ -799,6 +849,8 @@ func (m Model) View() string {
 	switch m.mode {
 	case ModeAddLabel:
 		s += m.labelInput.View() + "\n"
+	case ModeDeleteLabel:
+		s += m.labelDeleter.View()
 	case ModeSearch:
 		s += m.searchInput.View() + "\n"
 	case ModeColumnFilter, ModeColumnFilterValue:

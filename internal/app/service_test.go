@@ -156,6 +156,54 @@ func TestService_SetLabel_MergesWithServers(t *testing.T) {
 	}
 }
 
+func TestService_DeleteLabel_RestoresTeleportValue(t *testing.T) {
+	svc, _ := newTestService(t)
+	svc.SetCluster("test-cluster")
+
+	servers, err := svc.RefreshServers(context.Background())
+	if err != nil {
+		t.Fatalf("RefreshServers: %v", err)
+	}
+	hostname := servers[0].Hostname
+	teleportEnv := servers[0].Server.Labels["env"]
+	if teleportEnv == "" {
+		t.Fatalf("fixture server %q has no teleport env label", hostname)
+	}
+
+	// A user label shadowing teleport's env, plus one of its own.
+	if err := svc.SetLabel(hostname, "env", "user-override"); err != nil {
+		t.Fatalf("SetLabel: %v", err)
+	}
+	if err := svc.SetLabel(hostname, "custom-env", "testing"); err != nil {
+		t.Fatalf("SetLabel: %v", err)
+	}
+
+	if err := svc.DeleteLabel(hostname, "env"); err != nil {
+		t.Fatalf("DeleteLabel: %v", err)
+	}
+
+	loaded, err := svc.LoadServers()
+	if err != nil {
+		t.Fatalf("LoadServers: %v", err)
+	}
+	for _, sv := range loaded {
+		if sv.Hostname != hostname {
+			continue
+		}
+		if _, ok := sv.UserLabels["env"]; ok {
+			t.Errorf("expected env removed from UserLabels, got %v", sv.UserLabels)
+		}
+		if sv.AllLabels["env"] != teleportEnv {
+			t.Errorf("expected teleport env=%q to show through, got %q", teleportEnv, sv.AllLabels["env"])
+		}
+		if sv.UserLabels["custom-env"] != "testing" {
+			t.Errorf("expected other user labels untouched, got %v", sv.UserLabels)
+		}
+		return
+	}
+	t.Errorf("server %q not found in loaded servers", hostname)
+}
+
 func TestService_AllLabelKeys(t *testing.T) {
 	svc, _ := newTestService(t)
 	svc.SetCluster("test-cluster")

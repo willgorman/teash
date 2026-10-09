@@ -59,6 +59,8 @@ func (m Model) renderStatusBar() string {
 		segments = append(segments, segment("●", stylePrompt.Render, "MODE: search"))
 	case ModeAddLabel:
 		segments = append(segments, segment("●", stylePurple.Render, "MODE: add label"))
+	case ModeDeleteLabel:
+		segments = append(segments, segment("●", stylePurple.Render, "MODE: delete label"))
 	case ModeColumnFilter, ModeColumnFilterValue:
 		segments = append(segments, segment("●", styleCluster.Render, "MODE: column filter"))
 	case ModeSaveFilterSet:
@@ -79,9 +81,9 @@ func (m Model) renderStatusBar() string {
 		segments = append(segments, segment("✖", styleError.Render, m.err.Error()))
 	}
 
-	helpText := "j/k:nav enter:ssh r:refresh a:label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
+	helpText := "j/k:nav enter:ssh r:refresh a:label d:del label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
 	if m.tmuxAvailable {
-		helpText = "j/k:nav enter:ssh space:select(tmux) r:refresh a:label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
+		helpText = "j/k:nav enter:ssh space:select(tmux) r:refresh a:label d:del label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
 	}
 	segments = append(segments, styleHelp.Render(helpText))
 

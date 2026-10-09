@@ -83,6 +83,7 @@ stays on screen until the next successful refresh.
 | `space` | Check/uncheck the highlighted server for a multi-host tmux connect (only active when tmux is available) |
 | `r` | Refresh the server list by re-running `tsh ls` |
 | `a` | Add a user-defined label to the highlighted server |
+| `d` | Delete a user-defined label from the highlighted server |
 | `i` | Import labels from a file, URL, or git repo |
 | `I` | Import an ansible inventory as labels |
 | `e` | Export current labels to a file |
@@ -95,8 +96,8 @@ stays on screen until the next successful refresh.
 | `ctrl+c` | Quit immediately, from any mode |
 
 `esc` backs out of whichever mode you're in (search, column filter, label
-input, import/export, filter-set browser) without applying anything, and
-dismisses the ansible import summary.
+input or delete picker, import/export, filter-set browser) without applying
+anything, and dismisses the ansible import summary.
 
 ## 6. User-defined labels
 
@@ -109,6 +110,19 @@ column, if other servers already have that label key).
 
 Labels are stored per-cluster, so labels you add while connected to one
 cluster won't appear when you switch to another.
+
+### Deleting labels
+
+Highlight a server and press `d` to list its user-defined labels. Move with
+`j`/`k` (or the arrow keys) and press `enter` or `x` to delete the
+highlighted label; the list stays open so you can remove several in a row,
+and closes once the server has none left. `esc` closes it without deleting
+anything.
+
+Only labels you've added (by hand or by import) are listed. Labels reported
+by Teleport come from `tsh ls` and can't be deleted locally. If one of your
+labels shares a key with a Teleport label, deleting yours makes the Teleport
+value show through again.
 
 ### Importing labels in bulk
 
@@ -228,7 +242,7 @@ are command-line only; the TUI's `I` always imports with the defaults.)
   them, `teash import` re-applies them on another machine, and you can edit
   them with `a` — none of which involves ansible.
 - **Labels are never deleted.** A host dropped from the inventory keeps
-  whatever `ansible_groups` it was last given until you remove it by hand.
+  whatever `ansible_groups` it was last given until you remove it with `d`.
 - Matching uses the **cached** server list, so a stale cache produces
   misleading unmatched counts — press `r` first.
 - The default var set adds up to 8 columns on top of your teleport labels.

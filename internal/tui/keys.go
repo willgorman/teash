@@ -14,6 +14,7 @@ const (
 	KeyEnter         = "enter"
 	KeyRefresh       = "r"
 	KeyAddLabel      = "a"
+	KeyDeleteLabel   = "d"
 	KeyImport        = "i"
 	KeyImportAnsible = "I"
 	KeyExport        = "e"

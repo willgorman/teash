@@ -38,6 +38,8 @@ In scroll mode
 * `c` - activate column selection mode
 * `s` - save the active filter (search or column filter) as a named, reusable filter set
 * `f` - browse saved filter sets: `enter` to apply one, `x` to delete it
+* `a` - add a user-defined `key:value` label to the highlighted server
+* `d` - delete user-defined labels from the highlighted server: `enter` or `x` to delete one
 * `q` - quit
 * `enter` - close `teash` and connect to the selected server
 
