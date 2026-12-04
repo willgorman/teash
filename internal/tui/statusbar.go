@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/willgorman/teash/internal/tmux"
+	"github.com/willgorman/teash/internal/multiplexer"
 )
 
 // renderTitle draws the slim neon banner above the table.
@@ -40,7 +40,7 @@ func (m Model) renderStatusBar() string {
 	segments = append(segments, segment("▤", styleStatusBar.Render, fmt.Sprintf("%d servers", len(m.servers))))
 
 	if n := len(m.selectedHosts); n > 0 {
-		segments = append(segments, segment("◉", styleSuccess.Render, fmt.Sprintf("%d/%d selected", n, tmux.MaxPanes)))
+		segments = append(segments, segment("◉", styleSuccess.Render, fmt.Sprintf("%d/%d selected", n, multiplexer.MaxPanes)))
 	}
 
 	if updated, err := m.service.CacheLastUpdated(); err == nil && !updated.IsZero() {
@@ -82,8 +82,8 @@ func (m Model) renderStatusBar() string {
 	}
 
 	helpText := "j/k:nav enter:ssh r:refresh a:label d:del label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
-	if m.tmuxAvailable {
-		helpText = "j/k:nav enter:ssh space:select(tmux) r:refresh a:label d:del label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
+	if m.multiplexer != "" {
+		helpText = "j/k:nav enter:ssh space:select(" + m.multiplexer + ") r:refresh a:label d:del label i:import I:ansible e:export /:search c:filter s:save filter f:filter sets shift+←/→:scroll cols q:quit"
 	}
 	segments = append(segments, styleHelp.Render(helpText))
 

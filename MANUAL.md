@@ -12,9 +12,9 @@ attach your own labels to servers, and calls `tsh ssh` when you connect.
 - `tsh` installed and on your `PATH`.
 - A logged-in Teleport session (`tsh login ...`), or let `teash` prompt you
   to log in on first run.
-- [tmux](https://github.com/tmux/tmux) installed, and `teash` running inside
-  an active tmux session, if you want to connect to multiple hosts at once
-  (see [Multi-host connect](#7-multi-host-connect-tmux)).
+- [tmux](https://github.com/tmux/tmux) or Rex installed, and `teash` running
+  inside an active tmux session or Rex pane, if you want to connect to
+  multiple hosts at once (see [Multi-host connect](#9-multi-host-connect-tmux--rex)).
 
 ## 2. Installation
 
@@ -79,8 +79,8 @@ stays on screen until the next successful refresh.
 | Key | Action |
 |---|---|
 | `j` / `k` | Move down / up the server list |
-| `enter` | Connect to the highlighted server with `tsh ssh` (or, with multiple hosts checked, open a tmux window — see below) |
-| `space` | Check/uncheck the highlighted server for a multi-host tmux connect (only active when tmux is available) |
+| `enter` | Connect to the highlighted server with `tsh ssh` (or, with multiple hosts checked, open a tmux/Rex window — see below) |
+| `space` | Check/uncheck the highlighted server for a multi-host connect (only active inside tmux or a Rex pane) |
 | `r` | Refresh the server list by re-running `tsh ls` |
 | `a` | Add a user-defined label to the highlighted server |
 | `d` | Delete a user-defined label from the highlighted server |
@@ -305,23 +305,34 @@ Highlight a server and press `enter` to run `tsh ssh` against it. `teash`
 exits its TUI for the duration of the session and returns to the table when
 you disconnect.
 
-## 9. Multi-host connect (tmux)
+## 9. Multi-host connect (tmux / Rex)
 
-If tmux is installed and `teash` is running inside an active tmux session
-(the `TMUX` environment variable is set), you can connect to up to 4 hosts
-at once:
+If `teash` is running inside a terminal multiplexer, you can connect to up to
+4 hosts at once. Supported multiplexers:
+
+- **tmux** — tmux is installed and the `TMUX` environment variable is set.
+- **Rex** — `rex` is installed and the `REX_BLOCK` environment variable is
+  set (i.e. `teash` is running in a Rex terminal pane).
+
+If both apply (tmux running inside a Rex pane), tmux is used. Then:
 
 1. Press `space` on each server you want (up to 4). Selected rows are
    highlighted, and the status bar shows how many are selected.
-2. Press `enter`. Instead of a single `tsh ssh`, `teash` opens a new tmux
-   window (`teash-connect`) with one tiled pane per host, each running
-   `tsh ssh` to that host.
-3. With more than one pane open, tmux's `synchronize-panes` is turned on for
-   that window, so anything you type is broadcast to every pane at once —
-   handy for running the same command across all selected hosts.
+2. Press `enter`. Instead of a single `tsh ssh`, `teash` opens a new window
+   (tab) named `teash-connect` with one tiled pane per host, each running
+   `tsh ssh` to that host. Under Rex the tab opens in the same session as
+   the pane `teash` is running in, with each pane labelled with its host,
+   and `teash` itself stays running in its original tab. Rex only lets
+   `teash` switch the app to the new tab when **Remote Control** is turned
+   on in Rex's Settings (under General); otherwise the tab opens in the
+   background and the status bar says so.
+3. Under tmux, with more than one pane open, `synchronize-panes` is turned on
+   for that window, so anything you type is broadcast to every pane at once —
+   handy for running the same command across all selected hosts. Rex has no
+   equivalent input broadcast, so under Rex each pane takes input separately.
 
-If tmux isn't available, `space` does nothing and the status bar explains
-why; `enter` on a single highlighted server always falls back to a normal
+If neither multiplexer is available, `space` does nothing and the status bar
+explains why; `enter` on a single highlighted server always falls back to a normal
 single-host `tsh ssh`.
 
 ## 10. Multiple clusters
@@ -381,9 +392,10 @@ Options:
 - **A refresh fails** — the error appears in the status bar and the
   previously cached server list stays visible; fix the underlying `tsh`
   issue (e.g. re-login) and press `r` again.
-- **`space` does nothing** — multi-host connect needs both tmux installed
-  and `teash` launched from inside a tmux session (check `echo $TMUX` is
-  non-empty).
+- **`space` does nothing** — multi-host connect needs `teash` launched from
+  inside a tmux session (check `echo $TMUX` is non-empty) or a Rex pane
+  (check `echo $REX_BLOCK` is non-empty), with that multiplexer's binary on
+  your `PATH`.
 - **An ansible import matched nothing** — the inventory's hostnames don't
   line up with teleport's. Re-run with `-dry-run -v` and compare the
   "inventory hosts with no tsh match" and "tsh hosts with no inventory

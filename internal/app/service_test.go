@@ -14,8 +14,8 @@ import (
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
+	"github.com/willgorman/teash/internal/multiplexer"
 	"github.com/willgorman/teash/internal/teleport"
-	"github.com/willgorman/teash/internal/tmux"
 )
 
 func newTestService(t *testing.T) (*Service, *teleport.MockClient) {
@@ -371,59 +371,113 @@ func TestService_SetCluster(t *testing.T) {
 	}
 }
 
-func TestService_TmuxAvailable(t *testing.T) {
+func TestService_Multiplexer(t *testing.T) {
 	svc, _ := newTestService(t)
-
-	svc.SetTmuxClient(&tmux.MockClient{AvailableFunc: func() bool { return true }})
-	if !svc.TmuxAvailable() {
-		t.Error("expected TmuxAvailable to be true")
+	avail := func(name string, ok bool) *multiplexer.MockClient {
+		return &multiplexer.MockClient{NameValue: name, AvailableFunc: func() bool { return ok }}
 	}
 
-	svc.SetTmuxClient(&tmux.MockClient{AvailableFunc: func() bool { return false }})
-	if svc.TmuxAvailable() {
-		t.Error("expected TmuxAvailable to be false")
+	svc.SetMultiplexers(avail("tmux", false), avail("rex", false))
+	if got := svc.Multiplexer(); got != "" {
+		t.Errorf("Multiplexer() = %q, want empty", got)
+	}
+
+	svc.SetMultiplexers(avail("tmux", false), avail("rex", true))
+	if got := svc.Multiplexer(); got != "rex" {
+		t.Errorf("Multiplexer() = %q, want rex", got)
+	}
+
+	svc.SetMultiplexers(avail("tmux", true), avail("rex", true))
+	if got := svc.Multiplexer(); got != "tmux" {
+		t.Errorf("Multiplexer() = %q, want tmux to take priority", got)
 	}
 }
 
-func TestService_OpenTmuxSSHSessions(t *testing.T) {
+func TestService_OpenMultiSSHSessions(t *testing.T) {
 	svc, mock := newTestService(t)
 
+	// Simulate exec.Command having resolved tsh on teash's PATH.
 	mock.SSHCmdFunc = func(host, login string) *exec.Cmd {
-		return exec.Command("tsh", "ssh", login+"@"+host)
+		cmd := exec.Command("tsh", "ssh", login+"@"+host)
+		cmd.Path, cmd.Err = "/opt/teleport/bin/tsh", nil
+		return cmd
 	}
 
 	var gotCmds [][]string
-	svc.SetTmuxClient(&tmux.MockClient{
-		OpenSSHPanesFunc: func(cmds [][]string) error {
-			gotCmds = cmds
-			return nil
+	svc.SetMultiplexers(
+		&multiplexer.MockClient{
+			OpenSSHPanesFunc: func(cmds [][]string) error {
+				t.Fatal("unavailable multiplexer should not be used")
+				return nil
+			},
 		},
-	})
+		&multiplexer.MockClient{
+			AvailableFunc: func() bool { return true },
+			OpenSSHPanesFunc: func(cmds [][]string) error {
+				gotCmds = cmds
+				return nil
+			},
+		},
+	)
 
-	if err := svc.OpenTmuxSSHSessions([]string{"host1", "host2"}, "alice"); err != nil {
-		t.Fatalf("OpenTmuxSSHSessions: %v", err)
+	if err := svc.OpenMultiSSHSessions([]string{"host1", "host2"}, "alice"); err != nil {
+		t.Fatalf("OpenMultiSSHSessions: %v", err)
 	}
 
 	want := [][]string{
-		{"tsh", "ssh", "alice@host1"},
-		{"tsh", "ssh", "alice@host2"},
+		{"/opt/teleport/bin/tsh", "ssh", "alice@host1"},
+		{"/opt/teleport/bin/tsh", "ssh", "alice@host2"},
 	}
 	if !reflect.DeepEqual(gotCmds, want) {
 		t.Errorf("commands = %#v, want %#v", gotCmds, want)
 	}
 }
 
-func TestService_OpenTmuxSSHSessions_PropagatesError(t *testing.T) {
+func TestService_OpenMultiSSHSessions_UnresolvedTshKeepsName(t *testing.T) {
+	svc, mock := newTestService(t)
+
+	mock.SSHCmdFunc = func(host, login string) *exec.Cmd {
+		return exec.Command("definitely-not-a-real-tsh-binary", "ssh", host)
+	}
+
+	var gotCmds [][]string
+	svc.SetMultiplexers(&multiplexer.MockClient{
+		AvailableFunc: func() bool { return true },
+		OpenSSHPanesFunc: func(cmds [][]string) error {
+			gotCmds = cmds
+			return nil
+		},
+	})
+
+	if err := svc.OpenMultiSSHSessions([]string{"host1"}, ""); err != nil {
+		t.Fatalf("OpenMultiSSHSessions: %v", err)
+	}
+	if got := gotCmds[0][0]; got != "definitely-not-a-real-tsh-binary" {
+		t.Errorf("argv[0] = %q, want the unresolved name", got)
+	}
+}
+
+func TestService_OpenMultiSSHSessions_PropagatesError(t *testing.T) {
 	svc, _ := newTestService(t)
 
-	svc.SetTmuxClient(&tmux.MockClient{
+	svc.SetMultiplexers(&multiplexer.MockClient{
+		AvailableFunc: func() bool { return true },
 		OpenSSHPanesFunc: func(cmds [][]string) error {
 			return errors.New("boom")
 		},
 	})
 
-	if err := svc.OpenTmuxSSHSessions([]string{"host1"}, ""); err == nil {
+	if err := svc.OpenMultiSSHSessions([]string{"host1"}, ""); err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestService_OpenMultiSSHSessions_NoMultiplexer(t *testing.T) {
+	svc, _ := newTestService(t)
+	svc.SetMultiplexers(&multiplexer.MockClient{})
+
+	if err := svc.OpenMultiSSHSessions([]string{"host1", "host2"}, ""); err == nil {
+		t.Fatal("expected error when no multiplexer is available")
 	}
 }
 

@@ -77,7 +77,7 @@ var (
 				Foreground(colorInk).
 				Bold(true)
 
-	// styleSelectedRow marks a row checked off for multi-host tmux connect.
+	// styleSelectedRow marks a row checked off for multi-host connect.
 	styleSelectedRow = lipgloss.NewStyle().
 				Background(colorGreen).
 				Foreground(colorInk).

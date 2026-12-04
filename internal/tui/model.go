@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"sort"
@@ -15,7 +16,7 @@ import (
 	"github.com/willgorman/teash/internal/ansible"
 	"github.com/willgorman/teash/internal/app"
 	"github.com/willgorman/teash/internal/labels"
-	"github.com/willgorman/teash/internal/tmux"
+	"github.com/willgorman/teash/internal/multiplexer"
 )
 
 // Mode represents the current TUI interaction mode.
@@ -56,8 +57,8 @@ type Model struct {
 	colSelector   columnSelector
 	columnFilters []app.ColumnFilter // AND'd across columns, OR'd within a column
 	activeSearch  string             // active '/' free-text query; mutually exclusive with columnFilters
-	selectedHosts map[string]bool    // hostnames checked off for multi-host tmux connect
-	tmuxAvailable bool               // whether tmux multi-connect is usable in this environment
+	selectedHosts map[string]bool    // hostnames checked off for multi-host connect
+	multiplexer   string             // multiplexer ("tmux"/"rex") used for multi-connect; "" if unavailable
 	spinner       spinner.Model
 
 	filterSetInput  saveFilterSetInput
@@ -80,7 +81,7 @@ func New(service *app.Service) Model {
 		service:       service,
 		mode:          ModeNormal,
 		selectedHosts: map[string]bool{},
-		tmuxAvailable: service.TmuxAvailable(),
+		multiplexer:   service.Multiplexer(),
 		spinner:       sp,
 	}
 }
@@ -907,7 +908,7 @@ func (m Model) SelectedServer() *app.ServerView {
 
 // handleConnect starts an SSH session for the highlighted (or singly
 // checked) server, or — when more than one host is checked off — opens a
-// tmux window with one pane per checked host (see toggleSelection).
+// tmux/rex window with one pane per checked host (see toggleSelection).
 func (m Model) handleConnect() (tea.Model, tea.Cmd) {
 	if len(m.selectedHosts) > 1 {
 		hosts := make([]string, 0, len(m.selectedHosts))
@@ -919,10 +920,15 @@ func (m Model) handleConnect() (tea.Model, tea.Cmd) {
 		m.selectedHosts = map[string]bool{}
 		m.table = m.rebuildTable()
 		return m, func() tea.Msg {
-			if err := m.service.OpenTmuxSSHSessions(hosts, login); err != nil {
+			opened := fmt.Sprintf("Opened %s panes for %d hosts", m.multiplexer, len(hosts))
+			if err := m.service.OpenMultiSSHSessions(hosts, login); err != nil {
+				var switchErr *multiplexer.SwitchError
+				if errors.As(err, &switchErr) {
+					return statusMsg{text: fmt.Sprintf("%s in a new tab (couldn't switch to it: %s)", opened, switchErr.Reason)}
+				}
 				return errMsg{err}
 			}
-			return statusMsg{text: fmt.Sprintf("Opened tmux panes for %d hosts", len(hosts))}
+			return statusMsg{text: opened}
 		}
 	}
 
@@ -951,11 +957,12 @@ func (m Model) handleConnect() (tea.Model, tea.Cmd) {
 }
 
 // toggleSelection checks or unchecks the highlighted server for a multi-host
-// tmux connect. Only available when tmux is installed and teash is running
-// inside an active tmux session; capped at tmux.MaxPanes hosts.
+// connect. Only available when teash is running inside a tmux session or a
+// rex pane (with that multiplexer installed); capped at
+// multiplexer.MaxPanes hosts.
 func (m Model) toggleSelection() (tea.Model, tea.Cmd) {
-	if !m.tmuxAvailable {
-		m.status = "tmux not detected (install tmux and run teash inside a tmux session to select multiple hosts)"
+	if m.multiplexer == "" {
+		m.status = "tmux/rex not detected (run teash inside a tmux session or rex pane to select multiple hosts)"
 		return m, nil
 	}
 	sv := m.SelectedServer()
@@ -965,8 +972,8 @@ func (m Model) toggleSelection() (tea.Model, tea.Cmd) {
 	if m.selectedHosts[sv.Hostname] {
 		delete(m.selectedHosts, sv.Hostname)
 	} else {
-		if len(m.selectedHosts) >= tmux.MaxPanes {
-			m.status = fmt.Sprintf("Max %d hosts can be selected at once", tmux.MaxPanes)
+		if len(m.selectedHosts) >= multiplexer.MaxPanes {
+			m.status = fmt.Sprintf("Max %d hosts can be selected at once", multiplexer.MaxPanes)
 			return m, nil
 		}
 		m.selectedHosts[sv.Hostname] = true

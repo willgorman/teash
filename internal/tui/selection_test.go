@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -9,11 +10,16 @@ import (
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
+	"github.com/willgorman/teash/internal/multiplexer"
 	"github.com/willgorman/teash/internal/teleport"
-	"github.com/willgorman/teash/internal/tmux"
 )
 
-func newSelectionTestModel(t *testing.T, tmuxAvailable bool) (Model, *tmux.MockClient) {
+func newSelectionTestModel(t *testing.T, muxAvailable bool) (Model, *multiplexer.MockClient) {
+	t.Helper()
+	return newSelectionTestModelWithMux(t, "tmux", muxAvailable)
+}
+
+func newSelectionTestModelWithMux(t *testing.T, muxName string, muxAvailable bool) (Model, *multiplexer.MockClient) {
 	t.Helper()
 
 	cacheStore := &cache.FileStore{BaseDir: t.TempDir()}
@@ -21,10 +27,11 @@ func newSelectionTestModel(t *testing.T, tmuxAvailable bool) (Model, *tmux.MockC
 	filterSetStore := &filtersets.FileStore{BaseDir: t.TempDir()}
 	svc := app.NewService(&teleport.MockClient{}, cacheStore, labelStore, filterSetStore)
 
-	mockTmux := &tmux.MockClient{
-		AvailableFunc: func() bool { return tmuxAvailable },
+	mockMux := &multiplexer.MockClient{
+		NameValue:     muxName,
+		AvailableFunc: func() bool { return muxAvailable },
 	}
-	svc.SetTmuxClient(mockTmux)
+	svc.SetMultiplexers(mockMux)
 
 	m := New(svc)
 	m.servers = []app.ServerView{
@@ -39,7 +46,7 @@ func newSelectionTestModel(t *testing.T, tmuxAvailable bool) (Model, *tmux.MockC
 	m.height = 40
 	m.table = m.rebuildTable()
 
-	return m, mockTmux
+	return m, mockMux
 }
 
 func pressSpace(t *testing.T, m Model) Model {
@@ -54,7 +61,7 @@ func moveDown(t *testing.T, m Model) Model {
 	return got.(Model)
 }
 
-func TestToggleSelection_DisabledWithoutTmux(t *testing.T) {
+func TestToggleSelection_DisabledWithoutMultiplexer(t *testing.T) {
 	m, _ := newSelectionTestModel(t, false)
 
 	m = pressSpace(t, m)
@@ -86,26 +93,26 @@ func TestToggleSelection_AddsAndRemoves(t *testing.T) {
 func TestToggleSelection_CapsAtMaxPanes(t *testing.T) {
 	m, _ := newSelectionTestModel(t, true)
 
-	for range tmux.MaxPanes {
+	for range multiplexer.MaxPanes {
 		m = pressSpace(t, m)
 		m = moveDown(t, m)
 	}
-	if len(m.selectedHosts) != tmux.MaxPanes {
-		t.Fatalf("expected %d hosts selected, got %d: %v", tmux.MaxPanes, len(m.selectedHosts), m.selectedHosts)
+	if len(m.selectedHosts) != multiplexer.MaxPanes {
+		t.Fatalf("expected %d hosts selected, got %d: %v", multiplexer.MaxPanes, len(m.selectedHosts), m.selectedHosts)
 	}
 
 	// One more selection attempt should be rejected.
 	m = pressSpace(t, m)
-	if len(m.selectedHosts) != tmux.MaxPanes {
-		t.Errorf("expected selection to stay capped at %d, got %d", tmux.MaxPanes, len(m.selectedHosts))
+	if len(m.selectedHosts) != multiplexer.MaxPanes {
+		t.Errorf("expected selection to stay capped at %d, got %d", multiplexer.MaxPanes, len(m.selectedHosts))
 	}
 	if m.status == "" {
 		t.Error("expected a status message explaining the cap")
 	}
 }
 
-func TestHandleConnect_MultipleSelected_OpensTmuxPanes(t *testing.T) {
-	m, mockTmux := newSelectionTestModel(t, true)
+func TestHandleConnect_MultipleSelected_OpensMultiplexerPanes(t *testing.T) {
+	m, mockMux := newSelectionTestModel(t, true)
 
 	m = pressSpace(t, m)
 	m = moveDown(t, m)
@@ -116,7 +123,7 @@ func TestHandleConnect_MultipleSelected_OpensTmuxPanes(t *testing.T) {
 	}
 
 	var gotCmds [][]string
-	mockTmux.OpenSSHPanesFunc = func(cmds [][]string) error {
+	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
 		gotCmds = cmds
 		return nil
 	}
@@ -136,20 +143,74 @@ func TestHandleConnect_MultipleSelected_OpensTmuxPanes(t *testing.T) {
 		t.Fatalf("expected statusMsg, got %#v", msg)
 	}
 	if len(gotCmds) != 2 {
-		t.Fatalf("expected tmux to open 2 panes, got %#v", gotCmds)
+		t.Fatalf("expected multiplexer to open 2 panes, got %#v", gotCmds)
 	}
 }
 
 func TestHandleConnect_NoSelection_FallsBackToHighlighted(t *testing.T) {
-	m, mockTmux := newSelectionTestModel(t, true)
+	m, mockMux := newSelectionTestModel(t, true)
 
-	mockTmux.OpenSSHPanesFunc = func(cmds [][]string) error {
-		t.Fatal("tmux should not be used for a single-host connect")
+	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+		t.Fatal("multiplexer should not be used for a single-host connect")
 		return nil
 	}
 
 	_, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
 	if cmd == nil {
 		t.Fatal("expected a command to be returned for the highlighted host")
+	}
+}
+
+func TestHandleConnect_MultipleSelected_Rex(t *testing.T) {
+	m, mockMux := newSelectionTestModelWithMux(t, "rex", true)
+
+	if !strings.Contains(m.renderStatusBar(), "space:select(rex)") {
+		t.Errorf("expected help text to advertise rex selection, got %q", m.renderStatusBar())
+	}
+
+	m = pressSpace(t, m)
+	m = moveDown(t, m)
+	m = pressSpace(t, m)
+
+	opened := 0
+	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+		opened = len(cmds)
+		return nil
+	}
+
+	_, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if cmd == nil {
+		t.Fatal("expected a command to be returned")
+	}
+	msg, ok := cmd().(statusMsg)
+	if !ok {
+		t.Fatalf("expected statusMsg, got %#v", msg)
+	}
+	if opened != 2 {
+		t.Errorf("expected rex to open 2 panes, got %d", opened)
+	}
+	if !strings.Contains(msg.text, "rex") {
+		t.Errorf("expected status to mention rex, got %q", msg.text)
+	}
+}
+
+func TestHandleConnect_SwitchErrorIsStatusNotError(t *testing.T) {
+	m, mockMux := newSelectionTestModelWithMux(t, "rex", true)
+
+	m = pressSpace(t, m)
+	m = moveDown(t, m)
+	m = pressSpace(t, m)
+
+	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+		return &multiplexer.SwitchError{Reason: "remote control is off"}
+	}
+
+	_, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	msg, ok := cmd().(statusMsg)
+	if !ok {
+		t.Fatalf("expected statusMsg, got %#v", msg)
+	}
+	if !strings.Contains(msg.text, "remote control is off") {
+		t.Errorf("expected status to explain why the tab wasn't switched to, got %q", msg.text)
 	}
 }

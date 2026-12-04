@@ -12,6 +12,8 @@ import (
 	"github.com/willgorman/teash/internal/cache"
 	"github.com/willgorman/teash/internal/filtersets"
 	"github.com/willgorman/teash/internal/labels"
+	"github.com/willgorman/teash/internal/multiplexer"
+	"github.com/willgorman/teash/internal/rex"
 	"github.com/willgorman/teash/internal/teleport"
 	"github.com/willgorman/teash/internal/tmux"
 )
@@ -29,7 +31,7 @@ type Service struct {
 	cache      cache.Store
 	labels     labels.Store
 	filterSets filtersets.Store
-	tmux       tmux.Client
+	muxes      []multiplexer.Client
 	status     *teleport.Status
 	cluster    string
 }
@@ -41,13 +43,16 @@ func NewService(client teleport.Client, cacheStore cache.Store, labelStore label
 		cache:      cacheStore,
 		labels:     labelStore,
 		filterSets: filterSetStore,
-		tmux:       tmux.NewClient(),
+		// tmux first: if teash runs in tmux inside a rex pane, the tmux
+		// session is the one the user is looking at.
+		muxes: []multiplexer.Client{tmux.NewClient(), rex.NewClient()},
 	}
 }
 
-// SetTmuxClient overrides the tmux client, primarily for tests.
-func (s *Service) SetTmuxClient(c tmux.Client) {
-	s.tmux = c
+// SetMultiplexers overrides the candidate multiplexers (in priority order),
+// primarily for tests.
+func (s *Service) SetMultiplexers(clients ...multiplexer.Client) {
+	s.muxes = clients
 }
 
 // DetectCluster calls tsh status to determine the active cluster.
@@ -297,21 +302,35 @@ func (s *Service) SSHCmd(hostname, login string) *exec.Cmd {
 	return s.client.SSHCmd(hostname, login)
 }
 
-// TmuxAvailable reports whether tmux is installed and teash is running
-// inside an active tmux session, which is required to open multiple hosts
-// at once as tmux panes.
-func (s *Service) TmuxAvailable() bool {
-	return s.tmux.Available()
+// Multiplexer returns the name of the terminal multiplexer (e.g. "tmux" or
+// "rex") teash is running inside, which is required to open multiple hosts
+// at once as panes. Returns "" if none is available.
+func (s *Service) Multiplexer() string {
+	if m := multiplexer.Detect(s.muxes...); m != nil {
+		return m.Name()
+	}
+	return ""
 }
 
-// OpenTmuxSSHSessions opens a tmux window with one pane per host (up to
-// tmux.MaxPanes), each running `tsh ssh` to that host.
-func (s *Service) OpenTmuxSSHSessions(hostnames []string, login string) error {
+// OpenMultiSSHSessions opens a multiplexer window with one pane per host (up
+// to multiplexer.MaxPanes), each running `tsh ssh` to that host.
+func (s *Service) OpenMultiSSHSessions(hostnames []string, login string) error {
+	m := multiplexer.Detect(s.muxes...)
+	if m == nil {
+		return fmt.Errorf("no terminal multiplexer (tmux or rex) available")
+	}
 	cmds := make([][]string, len(hostnames))
 	for i, h := range hostnames {
-		cmds[i] = s.client.SSHCmd(h, login).Args
+		cmd := s.client.SSHCmd(h, login)
+		args := append([]string(nil), cmd.Args...)
+		// Use the tsh teash itself resolved: the multiplexer starts panes
+		// from its own environment, whose PATH may find a different tsh.
+		if cmd.Err == nil && cmd.Path != "" {
+			args[0] = cmd.Path
+		}
+		cmds[i] = args
 	}
-	return s.tmux.OpenSSHPanes(cmds)
+	return m.OpenSSHPanes(cmds)
 }
 
 // RawCacheData returns the raw JSON from the cache for the current cluster.

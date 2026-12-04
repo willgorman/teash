@@ -62,7 +62,7 @@ func buildRows(servers []app.ServerView, labelKeys []string) []table.Row {
 }
 
 // buildTable constructs the table model. selectedHosts supplies which
-// hostnames are currently checked off for multi-host tmux connect; those
+// hostnames are currently checked off for multi-host connect; those
 // rows are rendered with a distinct background instead of a checkbox column
 // so the table doesn't lose horizontal space to a selection indicator.
 func buildTable(servers []app.ServerView, labelKeys []string, width, height int, selectedHosts map[string]bool) table.Model {

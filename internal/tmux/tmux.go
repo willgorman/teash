@@ -6,27 +6,16 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-)
 
-// MaxPanes is the maximum number of hosts that can be opened as tmux panes
-// in a single multi-connect action.
-const MaxPanes = 4
+	"github.com/willgorman/teash/internal/multiplexer"
+)
 
 // windowName is the tmux window that multi-connect sessions are opened in.
 const windowName = "teash-connect"
 
-// Client defines tmux operations needed to support multi-host connect.
-type Client interface {
-	// Available reports whether tmux is installed and teash is currently
-	// running inside an active tmux session.
-	Available() bool
+var _ multiplexer.Client = (*TmuxClient)(nil)
 
-	// OpenSSHPanes opens a new tmux window with one pane per command,
-	// tiled, and switches the client to it.
-	OpenSSHPanes(cmds [][]string) error
-}
-
-// TmuxClient implements Client by shelling out to the tmux binary.
+// TmuxClient implements multiplexer.Client by shelling out to the tmux binary.
 type TmuxClient struct {
 	// TmuxPath is the path to the tmux binary. Defaults to "tmux".
 	TmuxPath string
@@ -74,6 +63,9 @@ func (c *TmuxClient) run(args ...string) error {
 	return exec.Command(c.path(), args...).Run() //nolint:gosec // args are fixed tmux subcommands plus caller-controlled argv, not shell-interpreted
 }
 
+// Name returns "tmux".
+func (c *TmuxClient) Name() string { return "tmux" }
+
 // Available reports whether tmux is installed and teash is running inside
 // an active tmux session (i.e. the TMUX environment variable is set).
 func (c *TmuxClient) Available() bool {
@@ -86,10 +78,10 @@ func (c *TmuxClient) Available() bool {
 
 // OpenSSHPanes opens a tmux window with one pane per entry in cmds (each a
 // full argv, e.g. []string{"tsh", "ssh", "host"}), tiled, and switches to
-// it. cmds beyond MaxPanes are ignored.
+// it. cmds beyond multiplexer.MaxPanes are ignored.
 func (c *TmuxClient) OpenSSHPanes(cmds [][]string) error {
-	if len(cmds) > MaxPanes {
-		cmds = cmds[:MaxPanes]
+	if len(cmds) > multiplexer.MaxPanes {
+		cmds = cmds[:multiplexer.MaxPanes]
 	}
 	for _, args := range PaneCommands(windowName, cmds) {
 		if err := c.run(args...); err != nil {

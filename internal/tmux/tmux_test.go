@@ -4,6 +4,8 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+
+	"github.com/willgorman/teash/internal/multiplexer"
 )
 
 func TestTmuxClient_Available(t *testing.T) {
@@ -145,9 +147,9 @@ func TestTmuxClient_OpenSSHPanes_CapsAtMaxPanes(t *testing.T) {
 		t.Fatalf("OpenSSHPanes: %v", err)
 	}
 
-	// MaxPanes hosts => 1 new-window + 3 split-window + 1 select-layout +
+	// multiplexer.MaxPanes hosts => 1 new-window + 3 split-window + 1 select-layout +
 	// 1 set-window-option (synchronize-panes) + 1 select-window
-	want := MaxPanes + 3
+	want := multiplexer.MaxPanes + 3
 	if calls != want {
 		t.Errorf("ran %d tmux commands, want %d", calls, want)
 	}
