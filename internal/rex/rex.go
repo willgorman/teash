@@ -13,8 +13,8 @@ import (
 	"github.com/willgorman/teash/internal/multiplexer"
 )
 
-// windowName is the rex window (tab) that multi-connect sessions are opened in.
-const windowName = "teash-connect"
+// maxWindowLabelLen is the longest window (tab) label rex accepts.
+const maxWindowLabelLen = 128
 
 // terminalFlavor is the rex block creator for a terminal running a command.
 const terminalFlavor = "com.superlogical.terminal.shell"
@@ -124,15 +124,20 @@ func (c *RexClient) Available() bool {
 // pane, with one tiled pane per entry in cmds (each a full argv, e.g.
 // []string{"/usr/bin/tsh", "ssh", "host"}), and switches the Rex app to it.
 // The whole layout is created in a single API call, so either every pane
-// opens or none do. If the panes open but the app can't be switched, a
-// *multiplexer.SwitchError is returned. cmds beyond multiplexer.MaxPanes are
-// ignored.
-func (c *RexClient) OpenSSHPanes(cmds [][]string) error {
+// opens or none do. The tab is labelled title (truncated to rex's limit), or
+// after its hosts (see WindowLabel) when title is empty. If the panes open
+// but the app can't be switched, a *multiplexer.SwitchError is returned.
+// cmds beyond multiplexer.MaxPanes are ignored.
+func (c *RexClient) OpenSSHPanes(title string, cmds [][]string) error {
 	if len(cmds) > multiplexer.MaxPanes {
 		cmds = cmds[:multiplexer.MaxPanes]
 	}
 	block := c.getenv("REX_BLOCK")
-	args, err := NewWindowArgs(block, windowName, cmds, InheritedEnv(c.environ()))
+	label := WindowLabel(cmds)
+	if title != "" {
+		label = truncateLabel(title, maxWindowLabelLen)
+	}
+	args, err := NewWindowArgs(block, label, cmds, InheritedEnv(c.environ()))
 	if err != nil || args == nil {
 		return err
 	}
@@ -201,6 +206,72 @@ func (c *RexClient) showWindow(block, windowID string) error {
 	return nil // no app is showing this session; nothing to switch
 }
 
+// WindowLabel names the multi-connect tab after the hosts in it, e.g.
+// "web1, web2, db1". Each host is taken from the last argument of its
+// command (dropping any "login@" prefix) and shortened to its first DNS
+// label, unless that would make two hosts look the same. If the label
+// would exceed rex's limit, the hosts that don't fit are summarized as
+// "+N".
+func WindowLabel(cmds [][]string) string {
+	full := make([]string, 0, len(cmds))
+	for _, cmd := range cmds {
+		if len(cmd) == 0 {
+			continue
+		}
+		host := cmd[len(cmd)-1]
+		if i := strings.LastIndex(host, "@"); i >= 0 {
+			host = host[i+1:]
+		}
+		full = append(full, host)
+	}
+
+	names := make([]string, len(full))
+	seen := map[string]bool{}
+	for i, h := range full {
+		short, _, _ := strings.Cut(h, ".")
+		if seen[short] {
+			names = full
+			break
+		}
+		seen[short] = true
+		names[i] = short
+	}
+
+	label := ""
+	for i, n := range names {
+		suffix := ""
+		if rest := len(names) - i - 1; rest > 0 {
+			suffix = fmt.Sprintf(", +%d", rest)
+		}
+		next := n
+		if label != "" {
+			next = label + ", " + n
+		}
+		if len([]rune(next+suffix)) <= maxWindowLabelLen {
+			label = next
+			continue
+		}
+		if label == "" {
+			// Even the first host alone doesn't fit: truncate it.
+			keep := maxWindowLabelLen - len([]rune(suffix)) - 1
+			return string([]rune(n)[:keep]) + "…" + suffix
+		}
+		// label fit alongside this same "+N" summary on the previous step.
+		return label + fmt.Sprintf(", +%d", len(names)-i)
+	}
+	return label
+}
+
+// truncateLabel shortens s to at most limit characters, marking the cut
+// with "…".
+func truncateLabel(s string, limit int) string {
+	r := []rune(s)
+	if len(r) <= limit {
+		return s
+	}
+	return string(r[:limit-1]) + "…"
+}
+
 // SelectWindowArgs returns the rex argv that asks the app client to display
 // windowID in sessionID.
 func SelectWindowArgs(clientID, sessionID, windowID string) []string {
@@ -223,7 +294,7 @@ func InheritedEnv(environ []string) map[string]string {
 	return env
 }
 
-// NewWindowArgs returns the rex argv that creates a window named windowName
+// NewWindowArgs returns the rex argv that creates a window labelled windowName
 // in the session holding block, laid out as a grid with one terminal per
 // entry in cmds, each started with env set. Passing a block ID as the
 // session makes rex use the session that contains it. Returns nil if cmds

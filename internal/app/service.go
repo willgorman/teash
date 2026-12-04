@@ -313,8 +313,9 @@ func (s *Service) Multiplexer() string {
 }
 
 // OpenMultiSSHSessions opens a multiplexer window with one pane per host (up
-// to multiplexer.MaxPanes), each running `tsh ssh` to that host.
-func (s *Service) OpenMultiSSHSessions(hostnames []string, login string) error {
+// to multiplexer.MaxPanes), each running `tsh ssh` to that host. title, if
+// non-empty, is passed on as the preferred window name.
+func (s *Service) OpenMultiSSHSessions(hostnames []string, login, title string) error {
 	m := multiplexer.Detect(s.muxes...)
 	if m == nil {
 		return fmt.Errorf("no terminal multiplexer (tmux or rex) available")
@@ -330,7 +331,7 @@ func (s *Service) OpenMultiSSHSessions(hostnames []string, login string) error {
 		}
 		cmds[i] = args
 	}
-	return m.OpenSSHPanes(cmds)
+	return m.OpenSSHPanes(title, cmds)
 }
 
 // RawCacheData returns the raw JSON from the cache for the current cluster.

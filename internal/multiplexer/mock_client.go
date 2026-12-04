@@ -4,7 +4,7 @@ package multiplexer
 type MockClient struct {
 	NameValue        string
 	AvailableFunc    func() bool
-	OpenSSHPanesFunc func(cmds [][]string) error
+	OpenSSHPanesFunc func(title string, cmds [][]string) error
 }
 
 func (m *MockClient) Name() string {
@@ -21,9 +21,9 @@ func (m *MockClient) Available() bool {
 	return false
 }
 
-func (m *MockClient) OpenSSHPanes(cmds [][]string) error {
+func (m *MockClient) OpenSSHPanes(title string, cmds [][]string) error {
 	if m.OpenSSHPanesFunc != nil {
-		return m.OpenSSHPanesFunc(cmds)
+		return m.OpenSSHPanesFunc(title, cmds)
 	}
 	return nil
 }

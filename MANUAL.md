@@ -319,9 +319,14 @@ If both apply (tmux running inside a Rex pane), tmux is used. Then:
 1. Press `space` on each server you want (up to 4). Selected rows are
    highlighted, and the status bar shows how many are selected.
 2. Press `enter`. Instead of a single `tsh ssh`, `teash` opens a new window
-   (tab) named `teash-connect` with one tiled pane per host, each running
-   `tsh ssh` to that host. Under Rex the tab opens in the same session as
-   the pane `teash` is running in, with each pane labelled with its host,
+   (tab) with one tiled pane per host, each running `tsh ssh` to that host.
+   Under tmux the window is named `teash-connect`. Under Rex the tab is
+   named after the active filter set — the one you last applied with `f` or
+   saved with `s`, as long as you haven't changed the filters since — or,
+   with no active filter set, after its hosts (short names such as
+   `web1, web2, db1`, or full names if two would look alike). It opens in
+   the same session as the pane `teash` is running in, with each pane
+   labelled with its host,
    and `teash` itself stays running in its original tab. Rex only lets
    `teash` switch the app to the new tab when **Remote Control** is turned
    on in Rex's Settings (under General); otherwise the tab opens in the

@@ -78,8 +78,10 @@ func (c *TmuxClient) Available() bool {
 
 // OpenSSHPanes opens a tmux window with one pane per entry in cmds (each a
 // full argv, e.g. []string{"tsh", "ssh", "host"}), tiled, and switches to
-// it. cmds beyond multiplexer.MaxPanes are ignored.
-func (c *TmuxClient) OpenSSHPanes(cmds [][]string) error {
+// it. cmds beyond multiplexer.MaxPanes are ignored. title is ignored: the
+// window is always named windowName, because later commands target it by
+// that name and tmux would misparse names containing '.' or ':'.
+func (c *TmuxClient) OpenSSHPanes(_ string, cmds [][]string) error {
 	if len(cmds) > multiplexer.MaxPanes {
 		cmds = cmds[:multiplexer.MaxPanes]
 	}

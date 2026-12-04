@@ -112,7 +112,7 @@ func TestTmuxClient_OpenSSHPanes_RunsExpectedCommands(t *testing.T) {
 		},
 	}
 
-	err := c.OpenSSHPanes([][]string{{"tsh", "ssh", "h1"}, {"tsh", "ssh", "h2"}})
+	err := c.OpenSSHPanes("my set", [][]string{{"tsh", "ssh", "h1"}, {"tsh", "ssh", "h2"}})
 	if err != nil {
 		t.Fatalf("OpenSSHPanes: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestTmuxClient_OpenSSHPanes_CapsAtMaxPanes(t *testing.T) {
 		cmds = append(cmds, []string{"tsh", "ssh", "host"})
 	}
 
-	if err := c.OpenSSHPanes(cmds); err != nil {
+	if err := c.OpenSSHPanes("", cmds); err != nil {
 		t.Fatalf("OpenSSHPanes: %v", err)
 	}
 
@@ -162,7 +162,7 @@ func TestTmuxClient_OpenSSHPanes_PropagatesError(t *testing.T) {
 		},
 	}
 
-	if err := c.OpenSSHPanes([][]string{{"tsh", "ssh", "h1"}}); err == nil {
+	if err := c.OpenSSHPanes("my set", [][]string{{"tsh", "ssh", "h1"}}); err == nil {
 		t.Fatal("expected error")
 	}
 }

@@ -123,7 +123,7 @@ func TestHandleConnect_MultipleSelected_OpensMultiplexerPanes(t *testing.T) {
 	}
 
 	var gotCmds [][]string
-	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+	mockMux.OpenSSHPanesFunc = func(_ string, cmds [][]string) error {
 		gotCmds = cmds
 		return nil
 	}
@@ -150,7 +150,7 @@ func TestHandleConnect_MultipleSelected_OpensMultiplexerPanes(t *testing.T) {
 func TestHandleConnect_NoSelection_FallsBackToHighlighted(t *testing.T) {
 	m, mockMux := newSelectionTestModel(t, true)
 
-	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+	mockMux.OpenSSHPanesFunc = func(_ string, cmds [][]string) error {
 		t.Fatal("multiplexer should not be used for a single-host connect")
 		return nil
 	}
@@ -173,7 +173,7 @@ func TestHandleConnect_MultipleSelected_Rex(t *testing.T) {
 	m = pressSpace(t, m)
 
 	opened := 0
-	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+	mockMux.OpenSSHPanesFunc = func(_ string, cmds [][]string) error {
 		opened = len(cmds)
 		return nil
 	}
@@ -201,7 +201,7 @@ func TestHandleConnect_SwitchErrorIsStatusNotError(t *testing.T) {
 	m = moveDown(t, m)
 	m = pressSpace(t, m)
 
-	mockMux.OpenSSHPanesFunc = func(cmds [][]string) error {
+	mockMux.OpenSSHPanesFunc = func(_ string, cmds [][]string) error {
 		return &multiplexer.SwitchError{Reason: "remote control is off"}
 	}
 
@@ -212,5 +212,80 @@ func TestHandleConnect_SwitchErrorIsStatusNotError(t *testing.T) {
 	}
 	if !strings.Contains(msg.text, "remote control is off") {
 		t.Errorf("expected status to explain why the tab wasn't switched to, got %q", msg.text)
+	}
+}
+
+// connectTitle checks off the first two visible hosts, presses enter, and
+// returns the window title passed to the multiplexer.
+func connectTitle(t *testing.T, m Model, mockMux *multiplexer.MockClient) string {
+	t.Helper()
+	m = pressSpace(t, m)
+	m = moveDown(t, m)
+	m = pressSpace(t, m)
+
+	title := "<not called>"
+	mockMux.OpenSSHPanesFunc = func(got string, cmds [][]string) error {
+		title = got
+		return nil
+	}
+	_, cmd := m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	if cmd == nil {
+		t.Fatal("expected a command to be returned")
+	}
+	cmd()
+	return title
+}
+
+func applyFilterSet(t *testing.T, m Model, name string) Model {
+	t.Helper()
+	if err := m.service.SaveGlobalFilterSet(name, nil, "host"); err != nil {
+		t.Fatalf("SaveGlobalFilterSet: %v", err)
+	}
+	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("f")})
+	got, _ = got.(Model).handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	return got.(Model)
+}
+
+func TestHandleConnect_NoFilterSet_EmptyTitle(t *testing.T) {
+	m, mockMux := newSelectionTestModel(t, true)
+	if got := connectTitle(t, m, mockMux); got != "" {
+		t.Errorf("title = %q, want empty so the multiplexer names the window", got)
+	}
+}
+
+func TestHandleConnect_AppliedFilterSet_UsedAsTitle(t *testing.T) {
+	m, mockMux := newSelectionTestModel(t, true)
+	m = applyFilterSet(t, m, "all hosts")
+
+	if got := connectTitle(t, m, mockMux); got != "all hosts" {
+		t.Errorf("title = %q, want the applied filter set's name", got)
+	}
+}
+
+func TestHandleConnect_SavedFilterSet_UsedAsTitle(t *testing.T) {
+	m, mockMux := newSelectionTestModel(t, true)
+	m.activeSearch = "host"
+	m.table = m.rebuildTable()
+
+	got, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("s")})
+	m = got.(Model)
+	m = typeString(t, m, "my hosts")
+	got, _ = m.handleKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m = got.(Model)
+
+	if title := connectTitle(t, m, mockMux); title != "my hosts" {
+		t.Errorf("title = %q, want the just-saved filter set's name", title)
+	}
+}
+
+func TestHandleConnect_FilterChangedAfterApply_EmptyTitle(t *testing.T) {
+	m, mockMux := newSelectionTestModel(t, true)
+	m = applyFilterSet(t, m, "all hosts")
+
+	m.activeSearch = "hos" // still matches every host, but no longer the saved set
+	m.table = m.rebuildTable()
+
+	if got := connectTitle(t, m, mockMux); got != "" {
+		t.Errorf("title = %q, want empty once the filters no longer match the set", got)
 	}
 }

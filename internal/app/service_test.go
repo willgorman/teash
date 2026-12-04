@@ -406,21 +406,21 @@ func TestService_OpenMultiSSHSessions(t *testing.T) {
 	var gotCmds [][]string
 	svc.SetMultiplexers(
 		&multiplexer.MockClient{
-			OpenSSHPanesFunc: func(cmds [][]string) error {
+			OpenSSHPanesFunc: func(_ string, cmds [][]string) error {
 				t.Fatal("unavailable multiplexer should not be used")
 				return nil
 			},
 		},
 		&multiplexer.MockClient{
 			AvailableFunc: func() bool { return true },
-			OpenSSHPanesFunc: func(cmds [][]string) error {
+			OpenSSHPanesFunc: func(_ string, cmds [][]string) error {
 				gotCmds = cmds
 				return nil
 			},
 		},
 	)
 
-	if err := svc.OpenMultiSSHSessions([]string{"host1", "host2"}, "alice"); err != nil {
+	if err := svc.OpenMultiSSHSessions([]string{"host1", "host2"}, "alice", ""); err != nil {
 		t.Fatalf("OpenMultiSSHSessions: %v", err)
 	}
 
@@ -443,13 +443,13 @@ func TestService_OpenMultiSSHSessions_UnresolvedTshKeepsName(t *testing.T) {
 	var gotCmds [][]string
 	svc.SetMultiplexers(&multiplexer.MockClient{
 		AvailableFunc: func() bool { return true },
-		OpenSSHPanesFunc: func(cmds [][]string) error {
+		OpenSSHPanesFunc: func(_ string, cmds [][]string) error {
 			gotCmds = cmds
 			return nil
 		},
 	})
 
-	if err := svc.OpenMultiSSHSessions([]string{"host1"}, ""); err != nil {
+	if err := svc.OpenMultiSSHSessions([]string{"host1"}, "", ""); err != nil {
 		t.Fatalf("OpenMultiSSHSessions: %v", err)
 	}
 	if got := gotCmds[0][0]; got != "definitely-not-a-real-tsh-binary" {
@@ -462,12 +462,12 @@ func TestService_OpenMultiSSHSessions_PropagatesError(t *testing.T) {
 
 	svc.SetMultiplexers(&multiplexer.MockClient{
 		AvailableFunc: func() bool { return true },
-		OpenSSHPanesFunc: func(cmds [][]string) error {
+		OpenSSHPanesFunc: func(_ string, cmds [][]string) error {
 			return errors.New("boom")
 		},
 	})
 
-	if err := svc.OpenMultiSSHSessions([]string{"host1"}, ""); err == nil {
+	if err := svc.OpenMultiSSHSessions([]string{"host1"}, "", ""); err == nil {
 		t.Fatal("expected error")
 	}
 }
@@ -476,7 +476,7 @@ func TestService_OpenMultiSSHSessions_NoMultiplexer(t *testing.T) {
 	svc, _ := newTestService(t)
 	svc.SetMultiplexers(&multiplexer.MockClient{})
 
-	if err := svc.OpenMultiSSHSessions([]string{"host1", "host2"}, ""); err == nil {
+	if err := svc.OpenMultiSSHSessions([]string{"host1", "host2"}, "", ""); err == nil {
 		t.Fatal("expected error when no multiplexer is available")
 	}
 }

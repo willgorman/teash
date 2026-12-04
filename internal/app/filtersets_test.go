@@ -121,3 +121,68 @@ func TestService_ExportAndImportFilterSets(t *testing.T) {
 		t.Fatalf("expected imported filter set 'foo', got %+v", items)
 	}
 }
+
+func TestFilterSetItem_Matches(t *testing.T) {
+	set := FilterSetItem{
+		Name: "prod-web",
+		ColumnFilters: []ColumnFilter{
+			{Column: "env", Values: []string{"prod", "staging"}},
+			{Column: "role", Values: []string{"web"}},
+		},
+	}
+
+	tests := []struct {
+		name   string
+		cf     []ColumnFilter
+		search string
+		want   bool
+	}{
+		{
+			name: "identical",
+			cf:   []ColumnFilter{{Column: "env", Values: []string{"prod", "staging"}}, {Column: "role", Values: []string{"web"}}},
+			want: true,
+		},
+		{
+			name: "columns and values reordered",
+			cf:   []ColumnFilter{{Column: "role", Values: []string{"web"}}, {Column: "env", Values: []string{"staging", "prod"}}},
+			want: true,
+		},
+		{
+			name: "empty column ignored",
+			cf:   []ColumnFilter{{Column: "env", Values: []string{"prod", "staging"}}, {Column: "role", Values: []string{"web"}}, {Column: "os"}},
+			want: true,
+		},
+		{
+			name: "value removed",
+			cf:   []ColumnFilter{{Column: "env", Values: []string{"prod"}}, {Column: "role", Values: []string{"web"}}},
+			want: false,
+		},
+		{
+			name: "column removed",
+			cf:   []ColumnFilter{{Column: "env", Values: []string{"prod", "staging"}}},
+			want: false,
+		},
+		{
+			name:   "search differs",
+			cf:     []ColumnFilter{{Column: "env", Values: []string{"prod", "staging"}}, {Column: "role", Values: []string{"web"}}},
+			search: "web",
+			want:   false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := set.Matches(tt.cf, tt.search); got != tt.want {
+				t.Errorf("Matches() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+
+	searchSet := FilterSetItem{Name: "s", Search: "web"}
+	if !searchSet.Matches(nil, "web") {
+		t.Error("expected search-only set to match the same search")
+	}
+	if searchSet.Matches(nil, "db") {
+		t.Error("expected search-only set not to match a different search")
+	}
+}

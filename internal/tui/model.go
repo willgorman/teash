@@ -64,6 +64,7 @@ type Model struct {
 	filterSetInput  saveFilterSetInput
 	filterSetItems  []app.FilterSetItem
 	filterSetCursor int
+	lastFilterSet   *app.FilterSetItem // filter set most recently applied or saved; see activeFilterSetName
 
 	importInput importInput
 	exportInput exportInput
@@ -552,6 +553,7 @@ func (m Model) handleSaveFilterSetKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		m.err = nil
 		m.mode = ModeNormal
+		m.lastFilterSet = &app.FilterSetItem{Name: name, Global: m.filterSetInput.global, ColumnFilters: m.columnFilters, Search: m.activeSearch}
 		m.status = fmt.Sprintf("Saved filter set %q", name)
 		return m, nil
 	}
@@ -583,6 +585,7 @@ func (m Model) handleFilterSetListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		item := m.filterSetItems[m.filterSetCursor]
 		m.columnFilters = item.ColumnFilters
 		m.activeSearch = item.Search
+		m.lastFilterSet = &item
 		m.mode = ModeNormal
 		m.table = m.rebuildTable()
 		m.status = m.filterStatus()
@@ -595,6 +598,9 @@ func (m Model) handleFilterSetListKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if err := m.service.DeleteFilterSet(item.Name, item.Global); err != nil {
 			m.err = err
 			return m, nil
+		}
+		if m.lastFilterSet != nil && m.lastFilterSet.Name == item.Name && m.lastFilterSet.Global == item.Global {
+			m.lastFilterSet = nil
 		}
 		items, err := m.service.ListFilterSets()
 		if err != nil {
@@ -906,9 +912,20 @@ func (m Model) SelectedServer() *app.ServerView {
 	return nil
 }
 
+// activeFilterSetName returns the name of the filter set currently in effect:
+// the one most recently applied or saved, as long as the filters haven't
+// been changed since. Returns "" otherwise.
+func (m Model) activeFilterSetName() string {
+	if m.lastFilterSet == nil || !m.lastFilterSet.Matches(m.columnFilters, m.activeSearch) {
+		return ""
+	}
+	return m.lastFilterSet.Name
+}
+
 // handleConnect starts an SSH session for the highlighted (or singly
 // checked) server, or — when more than one host is checked off — opens a
-// tmux/rex window with one pane per checked host (see toggleSelection).
+// tmux/rex window with one pane per checked host (see toggleSelection),
+// named after the active filter set if there is one.
 func (m Model) handleConnect() (tea.Model, tea.Cmd) {
 	if len(m.selectedHosts) > 1 {
 		hosts := make([]string, 0, len(m.selectedHosts))
@@ -917,11 +934,12 @@ func (m Model) handleConnect() (tea.Model, tea.Cmd) {
 		}
 		sort.Strings(hosts)
 		login := m.service.DefaultLogin()
+		title := m.activeFilterSetName()
 		m.selectedHosts = map[string]bool{}
 		m.table = m.rebuildTable()
 		return m, func() tea.Msg {
 			opened := fmt.Sprintf("Opened %s panes for %d hosts", m.multiplexer, len(hosts))
-			if err := m.service.OpenMultiSSHSessions(hosts, login); err != nil {
+			if err := m.service.OpenMultiSSHSessions(hosts, login, title); err != nil {
 				var switchErr *multiplexer.SwitchError
 				if errors.As(err, &switchErr) {
 					return statusMsg{text: fmt.Sprintf("%s in a new tab (couldn't switch to it: %s)", opened, switchErr.Reason)}

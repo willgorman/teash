@@ -129,6 +129,59 @@ func TestLayout_TruncatesLongLabels(t *testing.T) {
 	}
 }
 
+func TestWindowLabel(t *testing.T) {
+	ssh := func(target string) []string { return []string{"/opt/tsh", "ssh", target} }
+	long := func(prefix string) string { return prefix + "." + strings.Repeat("x", 60) + ".example.com" }
+
+	tests := []struct {
+		name string
+		cmds [][]string
+		want string
+	}{
+		{name: "none", want: ""},
+		{
+			name: "short names, login stripped",
+			cmds: [][]string{ssh("alice@web1.prod.example.com"), ssh("web2.prod.example.com"), ssh("db1")},
+			want: "web1, web2, db1",
+		},
+		{
+			name: "colliding short names keep full names",
+			cmds: [][]string{ssh("web1.eu.example.com"), ssh("web1.us.example.com")},
+			want: "web1.eu.example.com, web1.us.example.com",
+		},
+		{
+			// Short names collide, so full ~76-char names are used and only
+			// the first fits alongside a "+N" summary.
+			name: "overflow summarized",
+			cmds: [][]string{ssh(long("a")), ssh(long("a") + ".b"), ssh(long("a") + ".c")},
+			want: long("a") + ", +2",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := WindowLabel(tt.cmds)
+			if got != tt.want {
+				t.Errorf("WindowLabel() = %q, want %q", got, tt.want)
+			}
+			if n := len([]rune(got)); n > maxWindowLabelLen {
+				t.Errorf("label is %d runes, over rex's %d limit", n, maxWindowLabelLen)
+			}
+		})
+	}
+}
+
+func TestWindowLabel_TruncatesSingleOversizedHost(t *testing.T) {
+	host := strings.Repeat("h", 300)
+	got := WindowLabel([][]string{{"tsh", "ssh", host}, {"tsh", "ssh", "x" + host}})
+	if n := len([]rune(got)); n != maxWindowLabelLen {
+		t.Errorf("label is %d runes, want exactly %d", n, maxWindowLabelLen)
+	}
+	if !strings.HasSuffix(got, "…, +1") {
+		t.Errorf("label = %q, want it to end with the truncation mark and +1", got)
+	}
+}
+
 func TestNewWindowArgs(t *testing.T) {
 	if args, err := NewWindowArgs("block:1", "w", nil, nil); err != nil || args != nil {
 		t.Fatalf("NewWindowArgs(nil) = %v, %v; want nil, nil", args, err)
@@ -216,12 +269,12 @@ func TestRexClient_OpenSSHPanes_RunsExpectedCommands(t *testing.T) {
 	}
 
 	cmds := [][]string{{"/opt/tsh", "ssh", "h1"}, {"/opt/tsh", "ssh", "h2"}}
-	if err := c.OpenSSHPanes(cmds); err != nil {
+	if err := c.OpenSSHPanes("", cmds); err != nil {
 		t.Fatalf("OpenSSHPanes: %v", err)
 	}
 
 	wantEnv := map[string]string{"PATH": "/bin", "TELEPORT_TLS_ROUTING_CONN_UPGRADE": "true"}
-	createArgs, _ := NewWindowArgs("block:abc", "teash-connect", cmds, wantEnv)
+	createArgs, _ := NewWindowArgs("block:abc", "h1, h2", cmds, wantEnv)
 	want := [][]string{
 		append([]string{"rex"}, createArgs...),
 		{"rex", "session", "inspect", "block:abc", "--json"},
@@ -233,11 +286,41 @@ func TestRexClient_OpenSSHPanes_RunsExpectedCommands(t *testing.T) {
 	}
 }
 
+func TestRexClient_OpenSSHPanes_TitleNamesTab(t *testing.T) {
+	cmds := [][]string{{"tsh", "ssh", "h1"}, {"tsh", "ssh", "h2"}}
+	tests := []struct {
+		name, title, want string
+	}{
+		{name: "no title uses hosts", title: "", want: "h1, h2"},
+		{name: "title used", title: "prod web", want: "prod web"},
+		{name: "long title truncated", title: strings.Repeat("t", 200), want: strings.Repeat("t", maxWindowLabelLen-1) + "…"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := &fakeRex{clients: oneAppClient}
+			c := &RexClient{Run: f.run}
+			if err := c.OpenSSHPanes(tt.title, cmds); err != nil {
+				t.Fatalf("OpenSSHPanes: %v", err)
+			}
+			var payload struct {
+				WindowLabel string `json:"window_label"`
+			}
+			create := f.calls[0]
+			if err := json.Unmarshal([]byte(create[len(create)-1]), &payload); err != nil {
+				t.Fatalf("payload: %v", err)
+			}
+			if payload.WindowLabel != tt.want {
+				t.Errorf("window_label = %q, want %q", payload.WindowLabel, tt.want)
+			}
+		})
+	}
+}
+
 func TestRexClient_OpenSSHPanes_SwitchRefused(t *testing.T) {
 	f := &fakeRex{clients: oneAppClient, selectErr: errors.New("Rex.app is not accepting actions")}
 	c := &RexClient{Run: f.run}
 
-	err := c.OpenSSHPanes([][]string{{"tsh", "ssh", "h1"}, {"tsh", "ssh", "h2"}})
+	err := c.OpenSSHPanes("", [][]string{{"tsh", "ssh", "h1"}, {"tsh", "ssh", "h2"}})
 	var switchErr *multiplexer.SwitchError
 	if !errors.As(err, &switchErr) {
 		t.Fatalf("expected *multiplexer.SwitchError, got %v", err)
@@ -251,7 +334,7 @@ func TestRexClient_OpenSSHPanes_NoAppClients(t *testing.T) {
 	f := &fakeRex{clients: `{"clients":[{"client_id":"client:cli","info":{"kind":"cli"}}]}`}
 	c := &RexClient{Run: f.run}
 
-	if err := c.OpenSSHPanes([][]string{{"tsh", "ssh", "h1"}}); err != nil {
+	if err := c.OpenSSHPanes("", [][]string{{"tsh", "ssh", "h1"}}); err != nil {
 		t.Fatalf("expected no error when no app is attached, got %v", err)
 	}
 }
@@ -264,7 +347,7 @@ func TestRexClient_OpenSSHPanes_CapsAtMaxPanes(t *testing.T) {
 	for range 6 {
 		cmds = append(cmds, []string{"tsh", "ssh", "h"})
 	}
-	if err := c.OpenSSHPanes(cmds); err != nil {
+	if err := c.OpenSSHPanes("", cmds); err != nil {
 		t.Fatalf("OpenSSHPanes: %v", err)
 	}
 
@@ -296,7 +379,7 @@ func TestRexClient_OpenSSHPanes_PropagatesCreateError(t *testing.T) {
 	f := &fakeRex{createErr: errors.New("boom")}
 	c := &RexClient{Run: f.run}
 
-	err := c.OpenSSHPanes([][]string{{"tsh", "ssh", "h1"}})
+	err := c.OpenSSHPanes("", [][]string{{"tsh", "ssh", "h1"}})
 	if err == nil {
 		t.Fatal("expected error")
 	}

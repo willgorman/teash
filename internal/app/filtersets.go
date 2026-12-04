@@ -1,7 +1,9 @@
 package app
 
 import (
+	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/willgorman/teash/internal/filtersets"
 )
@@ -14,6 +16,28 @@ type FilterSetItem struct {
 	Global        bool
 	ColumnFilters []ColumnFilter
 	Search        string
+}
+
+// Matches reports whether cf and search are the same filters this set
+// applies, ignoring the order of columns and of values within a column.
+func (f FilterSetItem) Matches(cf []ColumnFilter, search string) bool {
+	return f.Search == search && filterKey(f.ColumnFilters) == filterKey(cf)
+}
+
+// filterKey canonicalizes column filters into a comparable string, dropping
+// columns with no values (they filter nothing).
+func filterKey(cf []ColumnFilter) string {
+	cols := make([]string, 0, len(cf))
+	for _, f := range cf {
+		if len(f.Values) == 0 {
+			continue
+		}
+		vals := append([]string(nil), f.Values...)
+		sort.Strings(vals)
+		cols = append(cols, fmt.Sprintf("%q=%q", f.Column, vals))
+	}
+	sort.Strings(cols)
+	return strings.Join(cols, ";")
 }
 
 func toColumnFilters(cf []filtersets.ColumnFilter) []ColumnFilter {

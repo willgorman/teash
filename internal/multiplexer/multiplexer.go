@@ -18,8 +18,9 @@ type Client interface {
 
 	// OpenSSHPanes opens a new window with one pane per command (each a
 	// full argv, e.g. []string{"tsh", "ssh", "host"}), tiled, and switches
-	// to it.
-	OpenSSHPanes(cmds [][]string) error
+	// to it. title, if non-empty, is a preferred name for the window; a
+	// multiplexer may ignore it or pick its own name when it's empty.
+	OpenSSHPanes(title string, cmds [][]string) error
 }
 
 // Detect returns the first available client, or nil if none are. Order
