@@ -374,6 +374,7 @@ Commands:
 Options:
   -cluster string   override cluster name
   -format string    export format: yaml or toml (default "yaml")
+  -version          print the teash version and exit
 ```
 
 `import-ansible` takes its own options after the subcommand

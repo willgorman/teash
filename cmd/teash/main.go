@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -19,9 +20,13 @@ import (
 	"github.com/willgorman/teash/internal/tui"
 )
 
+// version is set by goreleaser's default ldflags (-X main.version=...).
+var version string
+
 func main() {
 	cluster := flag.String("cluster", "", "override cluster name")
 	exportFormat := flag.String("format", "yaml", "export format: yaml or toml")
+	showVersion := flag.Bool("version", false, "print the teash version and exit")
 	flag.Usage = func() {
 		fmt.Fprintf(os.Stderr, `Usage: teash [options] [command]
 
@@ -48,6 +53,12 @@ Options:
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+
+	// Before DetectCluster, so it works without tsh or a login.
+	if *showVersion {
+		fmt.Println("teash", versionString())
+		return
+	}
 
 	client := teleport.NewTshClient()
 
@@ -284,6 +295,18 @@ func runExportFilterSets(svc *app.Service, format string) {
 func isURL(s string) bool {
 	u, err := url.Parse(s)
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https")
+}
+
+// versionString falls back to the module version that `go install ...@vX.Y.Z`
+// records when the binary wasn't built by goreleaser.
+func versionString() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
 }
 
 func fatalf(format string, args ...any) {
