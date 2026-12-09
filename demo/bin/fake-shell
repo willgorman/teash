@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# A pretend remote shell for `tsh ssh login@host`: canned answers for a few
+# commands, so nothing from the recording machine shows up in the demo.
+target=$1
+user=${target%@*}
+host=${target#*@}
+seed=$(printf %s "$host" | cksum | cut -d' ' -f1)
+
+printf 'Welcome to %s (demo)\n\n' "$host"
+prompt=$'\e[38;2;0;255;171m'"$user@$host"$'\e[0m:\e[38;2;45;226;230m~\e[0m$ '
+while IFS= read -r -e -p "$prompt" line; do
+  case $line in
+  "") ;;
+  exit | logout) break ;;
+  hostname) echo "$host" ;;
+  whoami) echo "$user" ;;
+  uptime)
+    printf ' 09:41:07 up %d days, %2d:%02d,  1 user,  load average: 0.%02d, 0.%02d, 0.%02d\n' \
+      $((seed % 90 + 3)) $((seed % 23)) $((seed % 60)) $((seed % 97)) $((seed % 71)) $((seed % 53))
+    ;;
+  *) echo "-bash: ${line%% *}: command not found" ;;
+  esac
+done
+echo "logout"

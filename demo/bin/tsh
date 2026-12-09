@@ -1,0 +1,24 @@
+#!/bin/sh
+# Stand-in for Teleport's tsh so demo.tape can record teash against made-up
+# servers. Handles only what teash calls: status, ls, and ssh.
+set -eu
+demo_dir=$(cd "$(dirname "$0")/.." && pwd)
+
+case "${1:-}" in
+status)
+  # teash treats the session as expired once valid_until passes.
+  until=$(date -u -v+8H +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '+8 hours' +%Y-%m-%dT%H:%M:%SZ)
+  sed "s/@VALID_UNTIL@/$until/" "$demo_dir/fixtures/status.json"
+  ;;
+ls)
+  sleep 1 # long enough for the loading spinner to show up
+  cat "$demo_dir/fixtures/ls.json"
+  ;;
+ssh)
+  exec "$demo_dir/bin/fake-shell" "$2"
+  ;;
+*)
+  echo "demo tsh: unsupported command: $*" >&2
+  exit 1
+  ;;
+esac

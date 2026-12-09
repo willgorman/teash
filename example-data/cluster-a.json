@@ -1,0 +1,1661 @@
+[
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "389a3232-338d-5036-a4b7-e1ff08b9397a",
+      "labels": {
+        "category1": "cloud",
+        "category2": "alpha",
+        "category3": "alpha",
+        "env": "preprod",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100000"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0101-h01-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "us-west-1a-site1-0101-h01-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": ""
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.5 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "468b21ae-a018-5f0a-b6e4-2ae96caa8161",
+      "labels": {
+        "category1": "cloud",
+        "category2": "alpha",
+        "category3": "alpha",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100001"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0101-h15-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "us-west-1a-site1-0101-h15-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": ""
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.4 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "14e18918-c410-5e03-8f2e-a62cb6eeeb69",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "compute",
+        "env": "preprod",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100002"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0102-h07-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0102-h07-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.13"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Ubuntu 22.04.5 LTS"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "b14d8b95-5074-5964-8e13-eedc0f072555",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "platform",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100003"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0102-h14-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0102-h14-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.14"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Debian GNU/Linux 12 (bookworm)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "0d072899-8957-5c86-8898-e12799d18ef8",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "platform",
+        "env": "staging",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100004"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0102-h15-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0102-h15-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.15"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.5 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "ee8d1b18-66c9-52ee-818c-aec7b473c73b",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "compute",
+        "env": "staging",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100005"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0103-h01-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0103-h01-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.16"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.4 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "d1e92378-352e-5749-bdc7-d4682fae0457",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "platform",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100006"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0103-h04-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0103-h04-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.17"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Ubuntu 22.04.5 LTS"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "70f4cd54-3739-5589-8a9e-ecdf512e0704",
+      "labels": {
+        "category1": "cloud",
+        "category2": "delta",
+        "category3": "test",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100007"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0103-h08-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "us-west-1a-0301-h08"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.18"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Debian GNU/Linux 12 (bookworm)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "fe027b8a-951b-5cb9-9925-68960bfbd60c",
+      "labels": {
+        "category1": "cloud",
+        "category2": "epsilon",
+        "category3": "epsilon",
+        "env": "preprod",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100008"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0103-h10-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0103-h10-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.19"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.5 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "b13be867-6e73-577b-b5f5-08979671aa69",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100009"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0104-h01-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0104-h01-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.1.20"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.4 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "17c465da-a77e-578b-a00f-58d838f3bba8",
+      "labels": {
+        "category1": "cloud",
+        "category2": "gamma",
+        "category3": "storage",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100010"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0201-h01-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0201-h01-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.21"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Ubuntu 22.04.5 LTS"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "acd2b352-925f-5b86-9df1-4b04c4d31280",
+      "labels": {
+        "category1": "cloud",
+        "category2": "gamma",
+        "category3": "storage",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100011"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0201-h05-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0201-h05-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.22"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Debian GNU/Linux 12 (bookworm)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "1597fac9-3d3d-5aca-90bf-f8760e38f61c",
+      "labels": {
+        "category1": "cloud",
+        "category2": "gamma",
+        "category3": "api",
+        "env": "preprod",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100012"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0202-h02-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0202-h02-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.23"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.5 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "09c0d65c-67ae-5b09-97c5-c851bc624bbd",
+      "labels": {
+        "category1": "cloud",
+        "category2": "delta",
+        "category3": "monitor",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100013"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0202-h05-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0202-h05-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.24"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.4 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "457c4e59-7e6c-5a84-9f79-3558a2cd96f6",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100014"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0202-h17",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0202-h17"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.25"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Ubuntu 22.04.5 LTS"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "91fc9406-8bb8-5086-9122-79d5ee995502",
+      "labels": {
+        "category1": "cloud",
+        "category2": "delta",
+        "category3": "delta",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100015"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0203-h01-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0203-h01-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.26"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Debian GNU/Linux 12 (bookworm)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "3d6842b5-b7c4-5cfe-a178-12734ccf7c8b",
+      "labels": {
+        "category1": "cloud",
+        "category2": "zeta",
+        "category3": "zeta",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100016"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0203-h03-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0203-h03-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.27"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.5 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "d233297b-ca29-51ca-b21d-b59955ccd997",
+      "labels": {
+        "category1": "cloud",
+        "category2": "beta",
+        "category3": "platform",
+        "env": "preprod",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100017"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0203-h17-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0203-h17-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.28"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Rocky Linux 9.4 (Blue Onyx)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "89cdfffd-c74b-5647-9478-0b7e1c6f1e6b",
+      "labels": {
+        "category1": "cloud",
+        "category2": "zeta",
+        "category3": "zeta",
+        "env": "preprod",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100018"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0203-h20-srv",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0203-h20-srv"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.29"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Ubuntu 22.04.5 LTS"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "false"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "bb8a6bc7-f2f1-530f-8284-5929c798dae8",
+      "labels": {
+        "category1": "cloud",
+        "category2": "service",
+        "category3": "vm",
+        "env": "dev",
+        "region": "US-WEST"
+      },
+      "expires": "2026-01-01T00:00:00Z",
+      "revision": "100019"
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "site1-0204-srv-jumphost",
+      "cmd_labels": {
+        "hostname": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -s"
+          ],
+          "result": "site1-0204-srv-jumphost"
+        },
+        "ip": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "ip addr show dev `ip -4 route show default | awk -F dev '{print $2}' | awk '{print $1}'` | awk /inet/'{print $2}' | head -n1 | awk -F '/' '{print $1}'"
+          ],
+          "result": "10.0.2.30"
+        },
+        "os": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/bin/hostnamectl | grep Operating | awk -F: '{print $2}'"
+          ],
+          "result": "Debian GNU/Linux 12 (bookworm)"
+        },
+        "teleport": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "/usr/local/bin/teleport version | awk '{print $3}'"
+          ],
+          "result": "v16.0.0"
+        },
+        "vm": {
+          "period": "1s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "if systemd-detect-virt --quiet; then echo 'true'; else echo 'false'; fi"
+          ],
+          "result": "true"
+        }
+      },
+      "rotation": {
+        "current_id": "",
+        "started": "0001-01-01T00:00:00Z",
+        "last_rotated": "0001-01-01T00:00:00Z",
+        "schedule": {
+          "update_clients": "0001-01-01T00:00:00Z",
+          "update_servers": "0001-01-01T00:00:00Z",
+          "standby": "0001-01-01T00:00:00Z"
+        }
+      },
+      "use_tunnel": true,
+      "version": "16.0.0",
+      "proxy_ids": [
+        "51419fc4-a48f-5596-8998-fd979b0bceca",
+        "aad9c680-44f2-59e5-bb08-366b180debf9"
+      ]
+    }
+  }
+]
