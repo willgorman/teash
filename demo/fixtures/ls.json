@@ -1,0 +1,860 @@
+[
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "ce651b5c-5112-57f9-b862-e0c1bddae65d",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "web",
+        "team": "storefront"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "web-prod-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.1.11"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "6f198ad8-365d-57f8-ad2e-645fb5460331",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "web",
+        "team": "storefront"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "web-prod-02",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.1.18"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "b3ad5a2f-cff0-58ad-974b-966a6a6bd28e",
+      "labels": {
+        "env": "prod",
+        "region": "eu-west",
+        "role": "web",
+        "team": "storefront"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "web-prod-03",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.1.25"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "958fef02-5230-53bd-92cb-704750febb20",
+      "labels": {
+        "env": "prod",
+        "region": "eu-west",
+        "role": "web",
+        "team": "storefront"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "web-prod-04",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.1.32"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "276964df-30b1-567b-b736-8e29c6c4a3fd",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "api",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "api-prod-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.1.39"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "4dac7434-4a89-5202-922e-d38232207309",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "api",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "api-prod-02",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.1.46"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "fb93d4d7-e029-5fb1-bc9e-c8e702241fb1",
+      "labels": {
+        "env": "prod",
+        "region": "eu-west",
+        "role": "api",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "api-prod-03",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.1.53"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "b7c21359-c83a-56e3-8743-a11d83f44dec",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "postgres",
+        "team": "data"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "db-prod-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.1.60"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Rocky Linux 9.5"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "b1881611-9edb-5673-9340-03f7406edf79",
+      "labels": {
+        "env": "prod",
+        "region": "eu-west",
+        "role": "postgres",
+        "team": "data"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "db-prod-02",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.2.67"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Rocky Linux 9.5"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "7bdd06cd-d906-5593-b91d-ea741c3e6e86",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "redis",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "cache-prod-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.2.74"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "13e5d124-96dc-5aa2-9e0b-782bce3bf570",
+      "labels": {
+        "env": "prod",
+        "region": "eu-west",
+        "role": "redis",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "cache-prod-02",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.2.81"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "f739c0fe-b5cd-5638-aa86-6507a7fa86fa",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "kafka",
+        "team": "data"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "queue-prod-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.2.88"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Rocky Linux 9.5"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "9d00f0bf-6913-5fa3-b38b-fc888032f268",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "bastion",
+        "team": "infra"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "bastion-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.2.95"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "600169ca-e234-5e36-896d-46215c7f628b",
+      "labels": {
+        "env": "staging",
+        "region": "us-east",
+        "role": "web",
+        "team": "storefront"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "web-staging-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.2.102"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "92419d5b-d1d1-5478-b22e-a8548197dcf2",
+      "labels": {
+        "env": "staging",
+        "region": "us-east",
+        "role": "api",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "api-staging-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.2.109"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "917d19d6-e1e6-53f1-9542-c6f94de8c515",
+      "labels": {
+        "env": "staging",
+        "region": "us-east",
+        "role": "postgres",
+        "team": "data"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "db-staging-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.2.116"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Rocky Linux 9.5"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "3a5d9e6b-f5b5-565c-bde2-15354f1e5ed7",
+      "labels": {
+        "env": "dev",
+        "region": "us-east",
+        "role": "ci",
+        "team": "infra"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "ci-runner-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.3.123"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "54ff0542-1035-51db-adc8-4cb19d0d0c67",
+      "labels": {
+        "env": "dev",
+        "region": "us-east",
+        "role": "ci",
+        "team": "infra"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "ci-runner-02",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.3.130"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "b5429ffb-4f9d-5c67-a0ca-3c335e5d2458",
+      "labels": {
+        "env": "dev",
+        "region": "eu-west",
+        "role": "ci",
+        "team": "infra"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "ci-runner-03",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.3.137"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Ubuntu 24.04 LTS"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "80b21dfe-3313-5316-94d4-8b267869549a",
+      "labels": {
+        "env": "dev",
+        "region": "eu-west",
+        "role": "sandbox",
+        "team": "platform"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "sandbox-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.3.144"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "105008dd-537b-57bf-a232-9f293e3c3598",
+      "labels": {
+        "env": "dev",
+        "region": "eu-west",
+        "role": "sandbox",
+        "team": "storefront"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "sandbox-02",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.40.3.151"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Debian 12 (bookworm)"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  },
+  {
+    "kind": "node",
+    "version": "v2",
+    "metadata": {
+      "name": "bd32d9a2-6c8a-53f3-9959-5baec72ec7ce",
+      "labels": {
+        "env": "prod",
+        "region": "us-east",
+        "role": "prometheus",
+        "team": "infra"
+      }
+    },
+    "spec": {
+      "addr": "",
+      "hostname": "metrics-01",
+      "cmd_labels": {
+        "ip": {
+          "period": "1m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "hostname -I | cut -d' ' -f1"
+          ],
+          "result": "10.20.3.158"
+        },
+        "os": {
+          "period": "1h0m0s",
+          "command": [
+            "/bin/sh",
+            "-c",
+            "grep PRETTY_NAME /etc/os-release | cut -d'\"' -f2"
+          ],
+          "result": "Rocky Linux 9.5"
+        }
+      },
+      "use_tunnel": true,
+      "version": "17.4.2"
+    }
+  }
+]

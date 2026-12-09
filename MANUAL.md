@@ -28,7 +28,7 @@ brew install willgorman/teash/teash
 ### go install
 
 ```sh
-go install github.com/willgorman/teash@latest
+go install github.com/willgorman/teash/cmd/teash@latest
 ```
 
 You'll still need Teleport's `tsh` binary installed separately — see the
